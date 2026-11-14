@@ -2053,6 +2053,42 @@ if (formFicha) {
     };
   }
 
+  function gerarDescricaoPvMax(pvTotal, baseAtributos, vig, cor, bonusHabs, mod) {
+    const linhas = [
+      `PV Máximo: ${pvTotal}`,
+      "──────────────────────────────────────────",
+      `• Base dos Atributos: ${baseAtributos}  ((Vigor: ${vig} + Corpo: ${cor}) ÷ 5)`
+    ];
+    if (bonusHabs.detalhePvVigor) linhas.push(`• ${bonusHabs.detalhePvVigor}`);
+    if (bonusHabs.detalhePvCorpo) linhas.push(`• ${bonusHabs.detalhePvCorpo}`);
+    if (mod !== 0) linhas.push(`• Modificador Manual: ${mod > 0 ? "+" : ""}${mod}`);
+    linhas.push("──────────────────────────────────────────");
+    linhas.push(`Total: ${pvTotal} PV (Editável manualmente)`);
+    return linhas.join("\n");
+  }
+
+  function gerarDescricaoPdMax(pdTotal, baseAtributos, int, sab, bonusHabs, mod) {
+    if (bonusHabs.temTatuagemArrepiante) {
+      return [
+        "PD Máximo: 1",
+        "──────────────────────────────────────────",
+        "• Tatuagem Arrepiante: PD Máximo travado permanentemente em 1.",
+        "• Habilidades, poderes e rituais passam a custar 0 PD."
+      ].join("\n");
+    }
+    const linhas = [
+      `PD Máximo: ${pdTotal}`,
+      "──────────────────────────────────────────",
+      `• Base dos Atributos: ${baseAtributos}  ((Inteligência: ${int} + Sabedoria: ${sab}) ÷ 5)`
+    ];
+    if (bonusHabs.detalhePdInt) linhas.push(`• ${bonusHabs.detalhePdInt}`);
+    if (bonusHabs.detalhePdSab) linhas.push(`• ${bonusHabs.detalhePdSab}`);
+    if (mod !== 0) linhas.push(`• Modificador Manual: ${mod > 0 ? "+" : ""}${mod}`);
+    linhas.push("──────────────────────────────────────────");
+    linhas.push(`Total: ${pdTotal} PD (Editável manualmente)`);
+    return linhas.join("\n");
+  }
+
   function atualizarCalculosAutomaticos(salvarNuvem = true) {
     if (!agenteAtual) return;
 
@@ -2089,11 +2125,10 @@ if (formFicha) {
     agenteAtual.status.pv_max = pvTotal;
 
     if (pvMaxEl) {
-      const parts = [`Base atributos: ${pvMaxBase}`];
-      if (bonusHabs.detalhePvVigor) parts.push(bonusHabs.detalhePvVigor);
-      if (bonusHabs.detalhePvCorpo) parts.push(bonusHabs.detalhePvCorpo);
-      if (pvMod !== 0) parts.push(`Modificador permanente: ${pvMod > 0 ? "+" : ""}${pvMod}`);
-      pvMaxEl.title = `PV Máximo: ${pvTotal} (${parts.join(" | ")}. Editável manualmente)`;
+      const descPv = gerarDescricaoPvMax(pvTotal, pvMaxBase, vig, cor, bonusHabs, pvMod);
+      pvMaxEl.title = descPv;
+      const labelPv = pvMaxEl.closest("label");
+      if (labelPv) labelPv.title = descPv;
       if (document.activeElement !== pvMaxEl) {
         pvMaxEl.value = pvTotal > 0 ? pvTotal : "";
       }
@@ -2130,8 +2165,11 @@ if (formFicha) {
     if (bonusHabs.temTatuagemArrepiante) {
       pdTotal = 1;
       agenteAtual.status.pd_max = 1;
+      const descPd = gerarDescricaoPdMax(1, pdMaxBase, int, sab, bonusHabs, 0);
       if (pdMaxEl) {
-        pdMaxEl.title = "PD Máximo: 1 (Travado permanentemente pela Tatuagem Arrepiante)";
+        pdMaxEl.title = descPd;
+        const labelPd = pdMaxEl.closest("label");
+        if (labelPd) labelPd.title = descPd;
         if (document.activeElement !== pdMaxEl) {
           pdMaxEl.value = 1;
         }
@@ -2144,11 +2182,10 @@ if (formFicha) {
       agenteAtual.status.pd_max = pdTotal;
 
       if (pdMaxEl) {
-        const parts = [`Base atributos: ${pdMaxBase}`];
-        if (bonusHabs.detalhePdInt) parts.push(bonusHabs.detalhePdInt);
-        if (bonusHabs.detalhePdSab) parts.push(bonusHabs.detalhePdSab);
-        if (pdMod !== 0) parts.push(`Modificador permanente: ${pdMod > 0 ? "+" : ""}${pdMod}`);
-        pdMaxEl.title = `PD Máximo: ${pdTotal} (${parts.join(" | ")}. Editável manualmente)`;
+        const descPd = gerarDescricaoPdMax(pdTotal, pdMaxBase, int, sab, bonusHabs, pdMod);
+        pdMaxEl.title = descPd;
+        const labelPd = pdMaxEl.closest("label");
+        if (labelPd) labelPd.title = descPd;
         if (document.activeElement !== pdMaxEl) {
           pdMaxEl.value = pdTotal > 0 ? pdTotal : "";
         }
@@ -4745,11 +4782,10 @@ if (formFicha) {
           const mod = valNum > 0 ? (valNum - baseCalculada) : 0;
           agenteAtual.status.pv_max = valNum > 0 ? valNum : baseCalculada;
           agenteAtual.status.pv_max_mod = mod;
-          const parts = [`Base atributos: ${baseAtributos}`];
-          if (bonusHabs.detalhePvVigor) parts.push(bonusHabs.detalhePvVigor);
-          if (bonusHabs.detalhePvCorpo) parts.push(bonusHabs.detalhePvCorpo);
-          if (mod !== 0) parts.push(`Modificador permanente: ${mod > 0 ? "+" : ""}${mod}`);
-          elemento.title = `PV Máximo: ${agenteAtual.status.pv_max} (${parts.join(" | ")}. Editável manualmente)`;
+          const descPv = gerarDescricaoPvMax(agenteAtual.status.pv_max, baseAtributos, vig, cor, bonusHabs, mod);
+          elemento.title = descPv;
+          const labelPv = elemento.closest("label");
+          if (labelPv) labelPv.title = descPv;
           atualizarCampoDebounced("status", "pv_max", agenteAtual.status.pv_max);
           atualizarCampoDebounced("status", "pv_max_mod", mod);
           return;
@@ -4757,7 +4793,10 @@ if (formFicha) {
           if (bonusHabs.temTatuagemArrepiante) {
             agenteAtual.status.pd_max = 1;
             agenteAtual.status.pd_max_mod = 0;
-            elemento.title = "PD Máximo: 1 (Travado pela Tatuagem Arrepiante)";
+            const descPd = gerarDescricaoPdMax(1, 0, 0, 0, bonusHabs, 0);
+            elemento.title = descPd;
+            const labelPd = elemento.closest("label");
+            if (labelPd) labelPd.title = descPd;
             atualizarCampoDebounced("status", "pd_max", 1);
             atualizarCampoDebounced("status", "pd_max_mod", 0);
             return;
@@ -4769,11 +4808,10 @@ if (formFicha) {
           const mod = valNum > 0 ? (valNum - baseCalculada) : 0;
           agenteAtual.status.pd_max = valNum > 0 ? valNum : baseCalculada;
           agenteAtual.status.pd_max_mod = mod;
-          const parts = [`Base atributos: ${baseAtributos}`];
-          if (bonusHabs.detalhePdInt) parts.push(bonusHabs.detalhePdInt);
-          if (bonusHabs.detalhePdSab) parts.push(bonusHabs.detalhePdSab);
-          if (mod !== 0) parts.push(`Modificador permanente: ${mod > 0 ? "+" : ""}${mod}`);
-          elemento.title = `PD Máximo: ${agenteAtual.status.pd_max} (${parts.join(" | ")}. Editável manualmente)`;
+          const descPd = gerarDescricaoPdMax(agenteAtual.status.pd_max, baseAtributos, int, sab, bonusHabs, mod);
+          elemento.title = descPd;
+          const labelPd = elemento.closest("label");
+          if (labelPd) labelPd.title = descPd;
           atualizarCampoDebounced("status", "pd_max", agenteAtual.status.pd_max);
           atualizarCampoDebounced("status", "pd_max_mod", mod);
           return;
@@ -4826,10 +4864,10 @@ if (formFicha) {
             elemento.value = baseCalculada > 0 ? baseCalculada : "";
             agenteAtual.status.pv_max = baseCalculada;
             agenteAtual.status.pv_max_mod = 0;
-            const parts = [`Base atributos: ${baseAtributos}`];
-            if (bonusHabs.detalhePvVigor) parts.push(bonusHabs.detalhePvVigor);
-            if (bonusHabs.detalhePvCorpo) parts.push(bonusHabs.detalhePvCorpo);
-            elemento.title = `PV Máximo: ${baseCalculada} (${parts.join(" | ")})`;
+            const descPv = gerarDescricaoPvMax(baseCalculada, baseAtributos, vig, cor, bonusHabs, 0);
+            elemento.title = descPv;
+            const labelPv = elemento.closest("label");
+            if (labelPv) labelPv.title = descPv;
             atualizarCampoDebounced("status", "pv_max", baseCalculada, true);
             atualizarCampoDebounced("status", "pv_max_mod", 0, true);
             return;
@@ -4837,11 +4875,10 @@ if (formFicha) {
           const mod = valNum - baseCalculada;
           agenteAtual.status.pv_max = valNum;
           agenteAtual.status.pv_max_mod = mod;
-          const parts = [`Base atributos: ${baseAtributos}`];
-          if (bonusHabs.detalhePvVigor) parts.push(bonusHabs.detalhePvVigor);
-          if (bonusHabs.detalhePvCorpo) parts.push(bonusHabs.detalhePvCorpo);
-          if (mod !== 0) parts.push(`Modificador permanente: ${mod > 0 ? "+" : ""}${mod}`);
-          elemento.title = `PV Máximo: ${valNum} (${parts.join(" | ")}. Editável manualmente)`;
+          const descPv = gerarDescricaoPvMax(valNum, baseAtributos, vig, cor, bonusHabs, mod);
+          elemento.title = descPv;
+          const labelPv = elemento.closest("label");
+          if (labelPv) labelPv.title = descPv;
           atualizarCampoDebounced("status", "pv_max", valNum, true);
           atualizarCampoDebounced("status", "pv_max_mod", mod, true);
           return;
@@ -4850,7 +4887,10 @@ if (formFicha) {
             elemento.value = 1;
             agenteAtual.status.pd_max = 1;
             agenteAtual.status.pd_max_mod = 0;
-            elemento.title = "PD Máximo: 1 (Travado pela Tatuagem Arrepiante)";
+            const descPd = gerarDescricaoPdMax(1, 0, 0, 0, bonusHabs, 0);
+            elemento.title = descPd;
+            const labelPd = elemento.closest("label");
+            if (labelPd) labelPd.title = descPd;
             atualizarCampoDebounced("status", "pd_max", 1, true);
             atualizarCampoDebounced("status", "pd_max_mod", 0, true);
             return;
@@ -4863,10 +4903,10 @@ if (formFicha) {
             elemento.value = baseCalculada > 0 ? baseCalculada : "";
             agenteAtual.status.pd_max = baseCalculada;
             agenteAtual.status.pd_max_mod = 0;
-            const parts = [`Base atributos: ${baseAtributos}`];
-            if (bonusHabs.detalhePdInt) parts.push(bonusHabs.detalhePdInt);
-            if (bonusHabs.detalhePdSab) parts.push(bonusHabs.detalhePdSab);
-            elemento.title = `PD Máximo: ${baseCalculada} (${parts.join(" | ")})`;
+            const descPd = gerarDescricaoPdMax(baseCalculada, baseAtributos, int, sab, bonusHabs, 0);
+            elemento.title = descPd;
+            const labelPd = elemento.closest("label");
+            if (labelPd) labelPd.title = descPd;
             atualizarCampoDebounced("status", "pd_max", baseCalculada, true);
             atualizarCampoDebounced("status", "pd_max_mod", 0, true);
             return;
@@ -4874,11 +4914,10 @@ if (formFicha) {
           const mod = valNum - baseCalculada;
           agenteAtual.status.pd_max = valNum;
           agenteAtual.status.pd_max_mod = mod;
-          const parts = [`Base atributos: ${baseAtributos}`];
-          if (bonusHabs.detalhePdInt) parts.push(bonusHabs.detalhePdInt);
-          if (bonusHabs.detalhePdSab) parts.push(bonusHabs.detalhePdSab);
-          if (mod !== 0) parts.push(`Modificador permanente: ${mod > 0 ? "+" : ""}${mod}`);
-          elemento.title = `PD Máximo: ${valNum} (${parts.join(" | ")}. Editável manualmente)`;
+          const descPd = gerarDescricaoPdMax(valNum, baseAtributos, int, sab, bonusHabs, mod);
+          elemento.title = descPd;
+          const labelPd = elemento.closest("label");
+          if (labelPd) labelPd.title = descPd;
           atualizarCampoDebounced("status", "pd_max", valNum, true);
           atualizarCampoDebounced("status", "pd_max_mod", mod, true);
           return;
