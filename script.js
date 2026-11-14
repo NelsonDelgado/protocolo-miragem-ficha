@@ -649,13 +649,22 @@ function normalizarAgente(agente) {
   if (agente?.habilidades?.rituais_antigo) combinado.habilidades.rituais_antigo = agente.habilidades.rituais_antigo;
   if (agente?.recursos?.bens_antigo) combinado.recursos.bens_antigo = agente.recursos.bens_antigo;
 
-  // Normalização de status e cura de modificadores residuais corrompidos
+  // Normalização de status e preservação inteligente de PV/PD Máximo
   if (!combinado.status) combinado.status = {};
-  if (combinado.status.pv_max_mod === undefined || combinado.status.pv_max_mod === null) combinado.status.pv_max_mod = 0;
-  if (combinado.status.pd_max_mod === undefined || combinado.status.pd_max_mod === null) combinado.status.pd_max_mod = 0;
+
   const vigNorm = parseInt(combinado.atributos?.vigor) || 0;
   const corNorm = parseInt(combinado.atributos?.corpo) || 0;
   const basePvNorm = Math.floor((vigNorm + corNorm) / 5);
+
+  if (combinado.status.pv_max !== undefined && combinado.status.pv_max !== null && Number(combinado.status.pv_max) > 0) {
+    if (combinado.status.pv_max_mod === undefined || combinado.status.pv_max_mod === null) {
+      combinado.status.pv_max_mod = Number(combinado.status.pv_max) - basePvNorm;
+    }
+  } else {
+    if (combinado.status.pv_max_mod === undefined || combinado.status.pv_max_mod === null) {
+      combinado.status.pv_max_mod = 0;
+    }
+  }
   if (basePvNorm > 1 && combinado.status.pv_max_mod === (1 - basePvNorm)) {
     combinado.status.pv_max_mod = 0;
   }
@@ -663,6 +672,16 @@ function normalizarAgente(agente) {
   const intNorm = parseInt(combinado.atributos?.inteligencia) || 0;
   const sabNorm = parseInt(combinado.atributos?.sabedoria) || 0;
   const basePdNorm = Math.floor((intNorm + sabNorm) / 5);
+
+  if (combinado.status.pd_max !== undefined && combinado.status.pd_max !== null && Number(combinado.status.pd_max) > 0) {
+    if (combinado.status.pd_max_mod === undefined || combinado.status.pd_max_mod === null) {
+      combinado.status.pd_max_mod = Number(combinado.status.pd_max) - basePdNorm;
+    }
+  } else {
+    if (combinado.status.pd_max_mod === undefined || combinado.status.pd_max_mod === null) {
+      combinado.status.pd_max_mod = 0;
+    }
+  }
   if (basePdNorm > 1 && combinado.status.pd_max_mod === (1 - basePdNorm)) {
     combinado.status.pd_max_mod = 0;
   }
@@ -1867,9 +1886,7 @@ if (formFicha) {
       agenteId && (
         agenteAtual.combate?.defesa === undefined ||
         agenteAtual.combate?.rd === undefined ||
-        agenteAtual.combate?.db === undefined ||
-        !agenteAtual.status?.pv_max ||
-        !agenteAtual.status?.pd_max
+        agenteAtual.combate?.db === undefined
       )
     );
 
@@ -1888,7 +1905,10 @@ if (formFicha) {
       agenteAtual.status.pv_max_mod = 0;
     }
 
-    const pvTotal = pvMaxBase > 0 ? Math.max(1, pvMaxBase + pvMod) : (pvMod > 0 ? pvMod : 0);
+    const pvSalvo = Number(agenteAtual.status.pv_max) || 0;
+    const pvTotal = pvMaxBase > 0
+      ? Math.max(1, pvMaxBase + pvMod)
+      : (pvMod > 0 ? pvMod : (pvSalvo > 0 ? pvSalvo : 0));
     agenteAtual.status.pv_max = pvTotal;
 
     if (pvMaxEl) {
@@ -1924,7 +1944,10 @@ if (formFicha) {
       agenteAtual.status.pd_max_mod = 0;
     }
 
-    const pdTotal = pdMaxBase > 0 ? Math.max(1, pdMaxBase + pdMod) : (pdMod > 0 ? pdMod : 0);
+    const pdSalvo = Number(agenteAtual.status.pd_max) || 0;
+    const pdTotal = pdMaxBase > 0
+      ? Math.max(1, pdMaxBase + pdMod)
+      : (pdMod > 0 ? pdMod : (pdSalvo > 0 ? pdSalvo : 0));
     agenteAtual.status.pd_max = pdTotal;
 
     if (pdMaxEl) {
@@ -4228,6 +4251,26 @@ if (formFicha) {
     }, delay);
   }
 
+  async function descarregarPendenciasFicha() {
+    if (!agenteId || Object.keys(pendingUpdates).length === 0) return;
+    clearTimeout(saveTimeoutFicha);
+    const updates = { ...pendingUpdates };
+    pendingUpdates = {};
+    try {
+      const payload = sanitizarParaFirestore(updates);
+      await updateDoc(doc(db, "agentes", String(agenteId)), payload);
+    } catch (e) {
+      console.error("Erro ao descarregar pendências antes de sair:", e);
+    }
+  }
+
+  window.addEventListener("beforeunload", () => {
+    descarregarPendenciasFicha();
+  });
+  window.addEventListener("pagehide", () => {
+    descarregarPendenciasFicha();
+  });
+
   function atualizarIndicadoresPericiaDiv5() {
     const periciaInputs = formFicha.querySelectorAll(".linha-pericia input[type='number']:not(.input-base-fixa)");
     periciaInputs.forEach((input) => {
@@ -4367,7 +4410,6 @@ if (formFicha) {
     });
     setupInteractiveButtons();
     atualizarIndicadoresPericiaDiv5();
-    atualizarCalculosAutomaticos(false);
   }
 
   formFicha.addEventListener("input", (evento) => {
@@ -4463,11 +4505,12 @@ if (formFicha) {
 
       if (categoria === "status" && (chave === "pv_max" || chave === "pd_max")) {
         if (!agenteAtual.status) agenteAtual.status = {};
-        if (!elemento.value || Number(elemento.value) <= 0) {
-          if (chave === "pv_max") {
-            const vig = parseInt(agenteAtual.atributos?.vigor) || 0;
-            const cor = parseInt(agenteAtual.atributos?.corpo) || 0;
-            const base = Math.floor((vig + cor) / 5);
+        const valNum = Number(elemento.value);
+        if (chave === "pv_max") {
+          const vig = parseInt(agenteAtual.atributos?.vigor) || 0;
+          const cor = parseInt(agenteAtual.atributos?.corpo) || 0;
+          const base = Math.floor((vig + cor) / 5);
+          if (!valNum || valNum <= 0) {
             elemento.value = base > 0 ? base : "";
             agenteAtual.status.pv_max = base;
             agenteAtual.status.pv_max_mod = 0;
@@ -4475,10 +4518,20 @@ if (formFicha) {
             atualizarCampoDebounced("status", "pv_max", base, true);
             atualizarCampoDebounced("status", "pv_max_mod", 0, true);
             return;
-          } else {
-            const int = parseInt(agenteAtual.atributos?.inteligencia) || 0;
-            const sab = parseInt(agenteAtual.atributos?.sabedoria) || 0;
-            const base = Math.floor((int + sab) / 5);
+          }
+          const mod = valNum - base;
+          agenteAtual.status.pv_max = valNum;
+          agenteAtual.status.pv_max_mod = mod;
+          const txt = mod !== 0 ? ` | Modificador permanente: ${mod > 0 ? "+" : ""}${mod}` : "";
+          elemento.title = `PV Máximo: ${valNum} (Base atributos: ${base}${txt}. Editável manualmente)`;
+          atualizarCampoDebounced("status", "pv_max", valNum, true);
+          atualizarCampoDebounced("status", "pv_max_mod", mod, true);
+          return;
+        } else {
+          const int = parseInt(agenteAtual.atributos?.inteligencia) || 0;
+          const sab = parseInt(agenteAtual.atributos?.sabedoria) || 0;
+          const base = Math.floor((int + sab) / 5);
+          if (!valNum || valNum <= 0) {
             elemento.value = base > 0 ? base : "";
             agenteAtual.status.pd_max = base;
             agenteAtual.status.pd_max_mod = 0;
@@ -4487,6 +4540,14 @@ if (formFicha) {
             atualizarCampoDebounced("status", "pd_max_mod", 0, true);
             return;
           }
+          const mod = valNum - base;
+          agenteAtual.status.pd_max = valNum;
+          agenteAtual.status.pd_max_mod = mod;
+          const txt = mod !== 0 ? ` | Modificador permanente: ${mod > 0 ? "+" : ""}${mod}` : "";
+          elemento.title = `PD Máximo: ${valNum} (Base atributos: ${base}${txt}. Editável manualmente)`;
+          atualizarCampoDebounced("status", "pd_max", valNum, true);
+          atualizarCampoDebounced("status", "pd_max_mod", mod, true);
+          return;
         }
       }
 
