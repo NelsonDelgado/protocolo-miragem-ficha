@@ -1879,6 +1879,180 @@ if (formFicha) {
     }
   }
 
+  function calcularBonusHabilidadesStatus() {
+    const lista = Array.isArray(agenteAtual?.habilidades?.lista) ? agenteAtual.habilidades.lista : [];
+    
+    const vig = parseInt(agenteAtual?.atributos?.vigor) || 0;
+    const cor = parseInt(agenteAtual?.atributos?.corpo) || 0;
+    const int = parseInt(agenteAtual?.atributos?.inteligencia) || 0;
+    const sab = parseInt(agenteAtual?.atributos?.sabedoria) || 0;
+
+    let bonusPvVigor = 0;
+    let bonusPvCorpo = 0;
+    let detalhePvVigor = "";
+    let detalhePvCorpo = "";
+
+    let bonusPdInt = 0;
+    let bonusPdSab = 0;
+    let detalhePdInt = "";
+    let detalhePdSab = "";
+
+    let temTatuagemArrepiante = false;
+
+    const vitalidades = [];
+    const dedicacoes = [];
+
+    lista.forEach((h, idx) => {
+      const id = String(h.id || "").toLowerCase();
+      const nome = String(h.nome || "").toLowerCase();
+      const desc = String(h.descricao || "").toLowerCase();
+      const alvo = String(h.atributoAlvo || "").toLowerCase();
+
+      // Checagem Tatuagem Arrepiante (Bandas Além do Véu pág. 9)
+      if (id.includes("tatuagem_arrepiante") || nome.includes("tatuagem arrepiante") || desc.includes("tatuagem arrepiante")) {
+        temTatuagemArrepiante = true;
+      }
+
+      // Checagem Vitalidade (Livro de Regras pág. 47)
+      if (id.includes("vitalidade") || nome.includes("vitalidade")) {
+        let tier = 1; // Melhorada (/20)
+        let tierNome = "Melhorada";
+        if (id.includes("soberana") || nome.includes("soberana")) {
+          tier = 3; // Soberana (/10)
+          tierNome = "Soberana";
+        } else if (id.includes("reforcada") || nome.includes("reforcada") || nome.includes("reforçada")) {
+          tier = 2; // Reforçada (/15)
+          tierNome = "Reforçada";
+        }
+
+        let attr = alvo;
+        if (!attr) {
+          if (nome.includes("vigor") || desc.includes("vigor")) attr = "vigor";
+          else if (nome.includes("corpo") || desc.includes("corpo")) attr = "corpo";
+        }
+        vitalidades.push({ idx, item: h, tier, tierNome, attr });
+      }
+
+      // Checagem Dedicação (Livro de Regras pág. 48)
+      if (id.includes("dedicacao") || id.includes("dedicação") || nome.includes("dedicacao") || nome.includes("dedicação")) {
+        let tier = 1; // Dedicação (/20)
+        let tierNome = "Dedicação";
+        if (id.includes("soberana") || nome.includes("soberana")) {
+          tier = 3; // Soberana (/10)
+          tierNome = "Soberana";
+        } else if (id.includes("insistente") || nome.includes("insistente")) {
+          tier = 2; // Insistente (/15)
+          tierNome = "Insistente";
+        }
+
+        let attr = alvo;
+        if (!attr) {
+          if (nome.includes("intelecto") || nome.includes("inteligência") || nome.includes("inteligencia") || desc.includes("intelecto")) attr = "inteligencia";
+          else if (nome.includes("sabedoria") || desc.includes("sabedoria")) attr = "sabedoria";
+        }
+        dedicacoes.push({ idx, item: h, tier, tierNome, attr });
+      }
+    });
+
+    // Vitalidade: Alocação e cálculo por atributo
+    let maxTierVigor = 0;
+    let maxTierCorpo = 0;
+    let nomeTierVig = "";
+    let nomeTierCor = "";
+
+    // 1º passo: Atributos explícitos
+    vitalidades.forEach(v => {
+      if (v.attr === "vigor") {
+        if (v.tier > maxTierVigor) { maxTierVigor = v.tier; nomeTierVig = v.tierNome; }
+      } else if (v.attr === "corpo") {
+        if (v.tier > maxTierCorpo) { maxTierCorpo = v.tier; nomeTierCor = v.tierNome; }
+      }
+    });
+
+    // 2º passo: Atributos implícitos (alocação inteligente para melhor benefício)
+    vitalidades.filter(v => !v.attr || (v.attr !== "vigor" && v.attr !== "corpo")).forEach(v => {
+      if (!maxTierVigor && !maxTierCorpo) {
+        if (vig >= cor) { maxTierVigor = v.tier; nomeTierVig = v.tierNome; }
+        else { maxTierCorpo = v.tier; nomeTierCor = v.tierNome; }
+      } else if (!maxTierVigor) {
+        maxTierVigor = v.tier; nomeTierVig = v.tierNome;
+      } else if (!maxTierCorpo) {
+        maxTierCorpo = v.tier; nomeTierCor = v.tierNome;
+      } else {
+        if (v.tier > maxTierVigor && vig >= cor) { maxTierVigor = v.tier; nomeTierVig = v.tierNome; }
+        else if (v.tier > maxTierCorpo) { maxTierCorpo = v.tier; nomeTierCor = v.tierNome; }
+      }
+    });
+
+    const divisorVig = maxTierVigor === 3 ? 10 : (maxTierVigor === 2 ? 15 : (maxTierVigor === 1 ? 20 : 0));
+    if (divisorVig > 0 && vig > 0) {
+      bonusPvVigor = Math.floor(vig / divisorVig);
+      detalhePvVigor = `Vitalidade ${nomeTierVig} (Vigor): +${bonusPvVigor}`;
+    }
+
+    const divisorCor = maxTierCorpo === 3 ? 10 : (maxTierCorpo === 2 ? 15 : (maxTierCorpo === 1 ? 20 : 0));
+    if (divisorCor > 0 && cor > 0) {
+      bonusPvCorpo = Math.floor(cor / divisorCor);
+      detalhePvCorpo = `Vitalidade ${nomeTierCor} (Corpo): +${bonusPvCorpo}`;
+    }
+
+    // Dedicação: Alocação e cálculo por atributo
+    let maxTierInt = 0;
+    let maxTierSab = 0;
+    let nomeTierInt = "";
+    let nomeTierSab = "";
+
+    // 1º passo: Atributos explícitos
+    dedicacoes.forEach(d => {
+      if (d.attr === "inteligencia" || d.attr === "intelecto") {
+        if (d.tier > maxTierInt) { maxTierInt = d.tier; nomeTierInt = d.tierNome; }
+      } else if (d.attr === "sabedoria") {
+        if (d.tier > maxTierSab) { maxTierSab = d.tier; nomeTierSab = d.tierNome; }
+      }
+    });
+
+    // 2º passo: Atributos implícitos
+    dedicacoes.filter(d => !d.attr || (d.attr !== "inteligencia" && d.attr !== "intelecto" && d.attr !== "sabedoria")).forEach(d => {
+      if (!maxTierInt && !maxTierSab) {
+        if (sab >= int) { maxTierSab = d.tier; nomeTierSab = d.tierNome; }
+        else { maxTierInt = d.tier; nomeTierInt = d.tierNome; }
+      } else if (!maxTierSab) {
+        maxTierSab = d.tier; nomeTierSab = d.tierNome;
+      } else if (!maxTierInt) {
+        maxTierInt = d.tier; nomeTierInt = d.tierNome;
+      } else {
+        if (d.tier > maxTierSab && sab >= int) { maxTierSab = d.tier; nomeTierSab = d.tierNome; }
+        else if (d.tier > maxTierInt) { maxTierInt = d.tier; nomeTierInt = d.tierNome; }
+      }
+    });
+
+    const divisorInt = maxTierInt === 3 ? 10 : (maxTierInt === 2 ? 15 : (maxTierInt === 1 ? 20 : 0));
+    if (divisorInt > 0 && int > 0) {
+      bonusPdInt = Math.floor(int / divisorInt);
+      detalhePdInt = `Dedicação ${nomeTierInt} (Intelecto): +${bonusPdInt}`;
+    }
+
+    const divisorSab = maxTierSab === 3 ? 10 : (maxTierSab === 2 ? 15 : (maxTierSab === 1 ? 20 : 0));
+    if (divisorSab > 0 && sab > 0) {
+      bonusPdSab = Math.floor(sab / divisorSab);
+      detalhePdSab = `Dedicação ${nomeTierSab} (Sabedoria): +${bonusPdSab}`;
+    }
+
+    return {
+      bonusPvVigor,
+      bonusPvCorpo,
+      bonusPvTotal: bonusPvVigor + bonusPvCorpo,
+      detalhePvVigor,
+      detalhePvCorpo,
+      bonusPdInt,
+      bonusPdSab,
+      bonusPdTotal: bonusPdInt + bonusPdSab,
+      detalhePdInt,
+      detalhePdSab,
+      temTatuagemArrepiante
+    };
+  }
+
   function atualizarCalculosAutomaticos(salvarNuvem = true) {
     if (!agenteAtual) return;
 
@@ -1890,7 +2064,9 @@ if (formFicha) {
       )
     );
 
-    // 1. PV Máximo: (Vigor + Corpo) / 5 (Regra Oficial pág. 31)
+    const bonusHabs = calcularBonusHabilidadesStatus();
+
+    // 1. PV Máximo: (Vigor + Corpo) / 5 + Bônus de Habilidades (Regra Oficial pág. 31 e 47)
     const vig = parseInt(agenteAtual.atributos?.vigor) || 0;
     const cor = parseInt(agenteAtual.atributos?.corpo) || 0;
     const pvMaxBase = Math.floor((vig + cor) / 5);
@@ -1906,14 +2082,18 @@ if (formFicha) {
     }
 
     const pvSalvo = Number(agenteAtual.status.pv_max) || 0;
-    const pvTotal = pvMaxBase > 0
-      ? Math.max(1, pvMaxBase + pvMod)
+    const pvTotalCalculado = pvMaxBase + bonusHabs.bonusPvTotal + pvMod;
+    const pvTotal = (pvMaxBase > 0 || bonusHabs.bonusPvTotal > 0)
+      ? Math.max(1, pvTotalCalculado)
       : (pvMod > 0 ? pvMod : (pvSalvo > 0 ? pvSalvo : 0));
     agenteAtual.status.pv_max = pvTotal;
 
     if (pvMaxEl) {
-      const textoModPv = pvMod !== 0 ? ` | Modificador permanente: ${pvMod > 0 ? "+" : ""}${pvMod}` : "";
-      pvMaxEl.title = `PV Máximo: ${pvTotal} (Base atributos: ${pvMaxBase}${textoModPv}. Editável manualmente)`;
+      const parts = [`Base atributos: ${pvMaxBase}`];
+      if (bonusHabs.detalhePvVigor) parts.push(bonusHabs.detalhePvVigor);
+      if (bonusHabs.detalhePvCorpo) parts.push(bonusHabs.detalhePvCorpo);
+      if (pvMod !== 0) parts.push(`Modificador permanente: ${pvMod > 0 ? "+" : ""}${pvMod}`);
+      pvMaxEl.title = `PV Máximo: ${pvTotal} (${parts.join(" | ")}. Editável manualmente)`;
       if (document.activeElement !== pvMaxEl) {
         pvMaxEl.value = pvTotal > 0 ? pvTotal : "";
       }
@@ -1931,7 +2111,7 @@ if (formFicha) {
       if (deveSalvarNuvem && pvTotal > 0) atualizarCampoDebounced("status", "pv", pvTotal);
     }
 
-    // 2. PD Máximo: (Inteligência + Sabedoria) / 5 (Regra Oficial pág. 31 - Humanidade ajustada manualmente na ficha)
+    // 2. PD Máximo: (Inteligência + Sabedoria) / 5 + Bônus de Habilidades (ou 1 se Tatuagem Arrepiante)
     const int = parseInt(agenteAtual.atributos?.inteligencia) || 0;
     const sab = parseInt(agenteAtual.atributos?.sabedoria) || 0;
     const pdMaxBase = Math.floor((int + sab) / 5);
@@ -1945,18 +2125,36 @@ if (formFicha) {
     }
 
     const pdSalvo = Number(agenteAtual.status.pd_max) || 0;
-    const pdTotal = pdMaxBase > 0
-      ? Math.max(1, pdMaxBase + pdMod)
-      : (pdMod > 0 ? pdMod : (pdSalvo > 0 ? pdSalvo : 0));
-    agenteAtual.status.pd_max = pdTotal;
+    let pdTotal = 0;
 
-    if (pdMaxEl) {
-      const textoModPd = pdMod !== 0 ? ` | Modificador permanente: ${pdMod > 0 ? "+" : ""}${pdMod}` : "";
-      pdMaxEl.title = `PD Máximo: ${pdTotal} (Base atributos: ${pdMaxBase}${textoModPd}. Editável manualmente)`;
-      if (document.activeElement !== pdMaxEl) {
-        pdMaxEl.value = pdTotal > 0 ? pdTotal : "";
+    if (bonusHabs.temTatuagemArrepiante) {
+      pdTotal = 1;
+      agenteAtual.status.pd_max = 1;
+      if (pdMaxEl) {
+        pdMaxEl.title = "PD Máximo: 1 (Travado permanentemente pela Tatuagem Arrepiante)";
+        if (document.activeElement !== pdMaxEl) {
+          pdMaxEl.value = 1;
+        }
+      }
+    } else {
+      const pdTotalCalculado = pdMaxBase + bonusHabs.bonusPdTotal + pdMod;
+      pdTotal = (pdMaxBase > 0 || bonusHabs.bonusPdTotal > 0)
+        ? Math.max(1, pdTotalCalculado)
+        : (pdMod > 0 ? pdMod : (pdSalvo > 0 ? pdSalvo : 0));
+      agenteAtual.status.pd_max = pdTotal;
+
+      if (pdMaxEl) {
+        const parts = [`Base atributos: ${pdMaxBase}`];
+        if (bonusHabs.detalhePdInt) parts.push(bonusHabs.detalhePdInt);
+        if (bonusHabs.detalhePdSab) parts.push(bonusHabs.detalhePdSab);
+        if (pdMod !== 0) parts.push(`Modificador permanente: ${pdMod > 0 ? "+" : ""}${pdMod}`);
+        pdMaxEl.title = `PD Máximo: ${pdTotal} (${parts.join(" | ")}. Editável manualmente)`;
+        if (document.activeElement !== pdMaxEl) {
+          pdMaxEl.value = pdTotal > 0 ? pdTotal : "";
+        }
       }
     }
+
     if (deveSalvarNuvem) {
       atualizarCampoDebounced("status", "pd_max", pdTotal);
       atualizarCampoDebounced("status", "pd_max_mod", pdMod);
@@ -2424,9 +2622,35 @@ if (formFicha) {
         extraInfoHtml = `<div class="item-card-requisito" style="font-size:10px; margin-top:4px;"><strong>Requisito:</strong> ${escapeHtml(item.requisito)}</div>`;
       }
 
+      // Badge visual dinâmico para habilidades de status
+      let badgeStatHtml = "";
+      const nomeLower = String(item.nome || "").toLowerCase();
+      const idLower = String(item.id || "").toLowerCase();
+      const alvoLower = String(item.atributoAlvo || "").toLowerCase();
+
+      if (idLower.includes("tatuagem_arrepiante") || nomeLower.includes("tatuagem arrepiante")) {
+        badgeStatHtml = `<span class="habilidade-stat-badge" style="background: rgba(231, 76, 60, 0.15); color: #e74c3c; border: 1px solid rgba(231, 76, 60, 0.3); padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: bold; margin-left: 6px;">PD Travado em 1</span>`;
+      } else if (idLower.includes("vitalidade") || nomeLower.includes("vitalidade")) {
+        const tier = (idLower.includes("soberana") || nomeLower.includes("soberana")) ? 3 : ((idLower.includes("reforcada") || nomeLower.includes("reforcada") || nomeLower.includes("reforçada")) ? 2 : 1);
+        const divisor = tier === 3 ? 10 : (tier === 2 ? 15 : 20);
+        let attr = alvoLower || (nomeLower.includes("vigor") ? "vigor" : (nomeLower.includes("corpo") ? "corpo" : "vigor"));
+        const valAttr = parseInt(agenteAtual?.atributos?.[attr]) || 0;
+        const pts = Math.floor(valAttr / divisor);
+        const attrLabel = attr === "corpo" ? "Corpo" : "Vigor";
+        badgeStatHtml = `<span class="habilidade-stat-badge" style="background: rgba(30, 144, 255, 0.15); color: #1e90ff; border: 1px solid rgba(30, 144, 255, 0.3); padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: bold; margin-left: 6px;">+${pts} PV (${attrLabel}: ${valAttr})</span>`;
+      } else if (idLower.includes("dedicacao") || idLower.includes("dedicação") || nomeLower.includes("dedicacao") || nomeLower.includes("dedicação")) {
+        const tier = (idLower.includes("soberana") || nomeLower.includes("soberana")) ? 3 : ((idLower.includes("insistente") || nomeLower.includes("insistente")) ? 2 : 1);
+        const divisor = tier === 3 ? 10 : (tier === 2 ? 15 : 20);
+        let attr = alvoLower || (nomeLower.includes("sabedoria") ? "sabedoria" : "inteligencia");
+        const valAttr = parseInt(agenteAtual?.atributos?.[attr]) || 0;
+        const pts = Math.floor(valAttr / divisor);
+        const attrLabel = attr === "sabedoria" ? "Sabedoria" : "Intelecto";
+        badgeStatHtml = `<span class="habilidade-stat-badge" style="background: rgba(155, 89, 182, 0.15); color: #9b59b6; border: 1px solid rgba(155, 89, 182, 0.3); padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: bold; margin-left: 6px;">+${pts} PD (${attrLabel}: ${valAttr})</span>`;
+      }
+
       card.innerHTML = `
         <div class="item-card-header">
-          <span class="item-card-title">${escapeHtml(item.nome)}${afinidadeAtiva ? ' <span class="afinidade-badge">✦ AFINIDADE</span>' : ''}</span>
+          <span class="item-card-title">${escapeHtml(item.nome)}${badgeStatHtml}${afinidadeAtiva ? ' <span class="afinidade-badge">✦ AFINIDADE</span>' : ''}</span>
           ${isReadOnly ? "" : `
             <div class="item-card-actions">
               <button type="button" class="item-card-edit" onclick="window.editarHabilidadePoder(${index})">Editar</button>
@@ -2854,22 +3078,78 @@ if (formFicha) {
         detailsStr = item.detalhes;
       }
 
+      const isVitalidade = ["vitalidade_melhorada", "vitalidade_reforcada", "vitalidade_soberana"].includes(item.id);
+      const isDedicacao = ["dedicacao", "dedicacao_insistente", "dedicacao_soberana"].includes(item.id);
+
+      let buttonsHtml = '<button type="button" class="modal-list-item-btn">+ Adicionar</button>';
+      if (isVitalidade) {
+        buttonsHtml = `
+          <div style="display: flex; gap: 6px;">
+            <button type="button" class="modal-list-item-btn btn-add-vig" style="background: #1e90ff; border-color: #1e90ff; padding: 4px 8px; font-size: 11px;" title="Adicionar com foco em Vigor">+ Vigor</button>
+            <button type="button" class="modal-list-item-btn btn-add-cor" style="background: #1e90ff; border-color: #1e90ff; padding: 4px 8px; font-size: 11px;" title="Adicionar com foco em Corpo">+ Corpo</button>
+          </div>
+        `;
+      } else if (isDedicacao) {
+        buttonsHtml = `
+          <div style="display: flex; gap: 6px;">
+            <button type="button" class="modal-list-item-btn btn-add-int" style="background: #9b59b6; border-color: #9b59b6; padding: 4px 8px; font-size: 11px;" title="Adicionar com foco em Intelecto">+ Intelecto</button>
+            <button type="button" class="modal-list-item-btn btn-add-sab" style="background: #9b59b6; border-color: #9b59b6; padding: 4px 8px; font-size: 11px;" title="Adicionar com foco em Sabedoria">+ Sabedoria</button>
+          </div>
+        `;
+      }
+
       row.innerHTML = `
         <div class="modal-list-item-header">
           <span class="modal-list-item-title">${escapeHtml(item.nome)}</span>
-          <button type="button" class="modal-list-item-btn">+ Adicionar</button>
+          ${buttonsHtml}
         </div>
         ${detailsStr ? `<div class="modal-list-item-details">${detailsStr}</div>` : ""}
         ${descStr ? `<div class="modal-list-item-desc">${escapeHtml(descStr)}</div>` : ""}
       `;
 
-      const btnAdd = row.querySelector(".modal-list-item-btn");
-      if (btnAdd) {
-        btnAdd.onclick = (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          adicionarItem(item);
-        };
+      if (isVitalidade) {
+        const btnVig = row.querySelector(".btn-add-vig");
+        const btnCor = row.querySelector(".btn-add-cor");
+        if (btnVig) {
+          btnVig.onclick = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            adicionarItem({ ...item, nome: `${item.nome} (Vigor)`, atributoAlvo: "vigor" });
+          };
+        }
+        if (btnCor) {
+          btnCor.onclick = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            adicionarItem({ ...item, nome: `${item.nome} (Corpo)`, atributoAlvo: "corpo" });
+          };
+        }
+      } else if (isDedicacao) {
+        const btnInt = row.querySelector(".btn-add-int");
+        const btnSab = row.querySelector(".btn-add-sab");
+        if (btnInt) {
+          btnInt.onclick = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            adicionarItem({ ...item, nome: `${item.nome} (Intelecto)`, atributoAlvo: "inteligencia" });
+          };
+        }
+        if (btnSab) {
+          btnSab.onclick = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            adicionarItem({ ...item, nome: `${item.nome} (Sabedoria)`, atributoAlvo: "sabedoria" });
+          };
+        }
+      } else {
+        const btnAdd = row.querySelector(".modal-list-item-btn");
+        if (btnAdd) {
+          btnAdd.onclick = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            adicionarItem(item);
+          };
+        }
       }
 
       body.appendChild(row);
@@ -2989,7 +3269,8 @@ if (formFicha) {
           categoria: item.categoria || "Geral",
           custo: item.custo || "-",
           descricao: item.descricao || "",
-          requisito: item.requisito || "-"
+          requisito: item.requisito || "-",
+          atributoAlvo: item.atributoAlvo || ""
         });
         renderizarHabilidadesPoderes();
         atualizarCalculosAutomaticos(true);
@@ -3407,6 +3688,16 @@ if (formFicha) {
           <label for="editor-hab-requisito">Requisito:</label>
           <input type="text" id="editor-hab-requisito" value="${escapeHtml(item.requisito || "-")}" placeholder="Ex: Luta 50%, Intelectual..." />
         </div>
+        <div class="item-editor-group">
+          <label for="editor-hab-atributo-alvo">Atributo Alvo (para Vitalidade ou Dedicação):</label>
+          <select id="editor-hab-atributo-alvo">
+            <option value="" ${!item.atributoAlvo ? "selected" : ""}>-- Padrão / Automático --</option>
+            <option value="vigor" ${item.atributoAlvo === "vigor" ? "selected" : ""}>Vigor (Vitalidade: PV)</option>
+            <option value="corpo" ${item.atributoAlvo === "corpo" ? "selected" : ""}>Corpo (Vitalidade: PV)</option>
+            <option value="inteligencia" ${item.atributoAlvo === "inteligencia" ? "selected" : ""}>Intelecto (Dedicação: PD)</option>
+            <option value="sabedoria" ${item.atributoAlvo === "sabedoria" ? "selected" : ""}>Sabedoria (Dedicação: PD)</option>
+          </select>
+        </div>
       </div>
 
       <div id="editor-sub-poder" style="display: ${isPoder ? "flex" : "none"}; flex-direction: column; gap: 12px;">
@@ -3823,6 +4114,7 @@ if (formFicha) {
             const categoria = document.getElementById("editor-hab-categoria").value.trim() || "Combate";
             const custo = document.getElementById("editor-hab-custo").value.trim() || "-";
             const requisito = document.getElementById("editor-hab-requisito").value.trim() || "-";
+            const atributoAlvo = document.getElementById("editor-hab-atributo-alvo")?.value || "";
 
             if (categoria === "Banda") {
               const totalBanda = agenteAtual.habilidades.lista.filter((x, i) => x.categoria === "Banda" && (!isNew ? i !== index : true)).length;
@@ -3838,7 +4130,8 @@ if (formFicha) {
               categoria,
               custo,
               descricao,
-              requisito
+              requisito,
+              atributoAlvo
             };
 
             if (isNew) {
@@ -4443,27 +4736,44 @@ if (formFicha) {
       if (categoria === "status" && (chave === "pv_max" || chave === "pd_max")) {
         const valNum = Number(elemento.value);
         if (!agenteAtual.status) agenteAtual.status = {};
+        const bonusHabs = calcularBonusHabilidadesStatus();
         if (chave === "pv_max") {
           const vig = parseInt(agenteAtual.atributos?.vigor) || 0;
           const cor = parseInt(agenteAtual.atributos?.corpo) || 0;
-          const base = Math.floor((vig + cor) / 5);
-          const mod = valNum > 0 ? (valNum - base) : 0;
-          agenteAtual.status.pv_max = valNum > 0 ? valNum : base;
+          const baseAtributos = Math.floor((vig + cor) / 5);
+          const baseCalculada = baseAtributos + bonusHabs.bonusPvTotal;
+          const mod = valNum > 0 ? (valNum - baseCalculada) : 0;
+          agenteAtual.status.pv_max = valNum > 0 ? valNum : baseCalculada;
           agenteAtual.status.pv_max_mod = mod;
-          const txt = mod !== 0 ? ` | Modificador permanente: ${mod > 0 ? "+" : ""}${mod}` : "";
-          elemento.title = `PV Máximo: ${agenteAtual.status.pv_max} (Base atributos: ${base}${txt}. Editável manualmente)`;
+          const parts = [`Base atributos: ${baseAtributos}`];
+          if (bonusHabs.detalhePvVigor) parts.push(bonusHabs.detalhePvVigor);
+          if (bonusHabs.detalhePvCorpo) parts.push(bonusHabs.detalhePvCorpo);
+          if (mod !== 0) parts.push(`Modificador permanente: ${mod > 0 ? "+" : ""}${mod}`);
+          elemento.title = `PV Máximo: ${agenteAtual.status.pv_max} (${parts.join(" | ")}. Editável manualmente)`;
           atualizarCampoDebounced("status", "pv_max", agenteAtual.status.pv_max);
           atualizarCampoDebounced("status", "pv_max_mod", mod);
           return;
         } else {
+          if (bonusHabs.temTatuagemArrepiante) {
+            agenteAtual.status.pd_max = 1;
+            agenteAtual.status.pd_max_mod = 0;
+            elemento.title = "PD Máximo: 1 (Travado pela Tatuagem Arrepiante)";
+            atualizarCampoDebounced("status", "pd_max", 1);
+            atualizarCampoDebounced("status", "pd_max_mod", 0);
+            return;
+          }
           const int = parseInt(agenteAtual.atributos?.inteligencia) || 0;
           const sab = parseInt(agenteAtual.atributos?.sabedoria) || 0;
-          const base = Math.floor((int + sab) / 5);
-          const mod = valNum > 0 ? (valNum - base) : 0;
-          agenteAtual.status.pd_max = valNum > 0 ? valNum : base;
+          const baseAtributos = Math.floor((int + sab) / 5);
+          const baseCalculada = baseAtributos + bonusHabs.bonusPdTotal;
+          const mod = valNum > 0 ? (valNum - baseCalculada) : 0;
+          agenteAtual.status.pd_max = valNum > 0 ? valNum : baseCalculada;
           agenteAtual.status.pd_max_mod = mod;
-          const txt = mod !== 0 ? ` | Modificador permanente: ${mod > 0 ? "+" : ""}${mod}` : "";
-          elemento.title = `PD Máximo: ${agenteAtual.status.pd_max} (Base atributos: ${base}${txt}. Editável manualmente)`;
+          const parts = [`Base atributos: ${baseAtributos}`];
+          if (bonusHabs.detalhePdInt) parts.push(bonusHabs.detalhePdInt);
+          if (bonusHabs.detalhePdSab) parts.push(bonusHabs.detalhePdSab);
+          if (mod !== 0) parts.push(`Modificador permanente: ${mod > 0 ? "+" : ""}${mod}`);
+          elemento.title = `PD Máximo: ${agenteAtual.status.pd_max} (${parts.join(" | ")}. Editável manualmente)`;
           atualizarCampoDebounced("status", "pd_max", agenteAtual.status.pd_max);
           atualizarCampoDebounced("status", "pd_max_mod", mod);
           return;
@@ -4506,45 +4816,69 @@ if (formFicha) {
       if (categoria === "status" && (chave === "pv_max" || chave === "pd_max")) {
         if (!agenteAtual.status) agenteAtual.status = {};
         const valNum = Number(elemento.value);
+        const bonusHabs = calcularBonusHabilidadesStatus();
         if (chave === "pv_max") {
           const vig = parseInt(agenteAtual.atributos?.vigor) || 0;
           const cor = parseInt(agenteAtual.atributos?.corpo) || 0;
-          const base = Math.floor((vig + cor) / 5);
+          const baseAtributos = Math.floor((vig + cor) / 5);
+          const baseCalculada = baseAtributos + bonusHabs.bonusPvTotal;
           if (!valNum || valNum <= 0) {
-            elemento.value = base > 0 ? base : "";
-            agenteAtual.status.pv_max = base;
+            elemento.value = baseCalculada > 0 ? baseCalculada : "";
+            agenteAtual.status.pv_max = baseCalculada;
             agenteAtual.status.pv_max_mod = 0;
-            elemento.title = `PV Máximo: ${base} (Calculado pelos atributos: ${base})`;
-            atualizarCampoDebounced("status", "pv_max", base, true);
+            const parts = [`Base atributos: ${baseAtributos}`];
+            if (bonusHabs.detalhePvVigor) parts.push(bonusHabs.detalhePvVigor);
+            if (bonusHabs.detalhePvCorpo) parts.push(bonusHabs.detalhePvCorpo);
+            elemento.title = `PV Máximo: ${baseCalculada} (${parts.join(" | ")})`;
+            atualizarCampoDebounced("status", "pv_max", baseCalculada, true);
             atualizarCampoDebounced("status", "pv_max_mod", 0, true);
             return;
           }
-          const mod = valNum - base;
+          const mod = valNum - baseCalculada;
           agenteAtual.status.pv_max = valNum;
           agenteAtual.status.pv_max_mod = mod;
-          const txt = mod !== 0 ? ` | Modificador permanente: ${mod > 0 ? "+" : ""}${mod}` : "";
-          elemento.title = `PV Máximo: ${valNum} (Base atributos: ${base}${txt}. Editável manualmente)`;
+          const parts = [`Base atributos: ${baseAtributos}`];
+          if (bonusHabs.detalhePvVigor) parts.push(bonusHabs.detalhePvVigor);
+          if (bonusHabs.detalhePvCorpo) parts.push(bonusHabs.detalhePvCorpo);
+          if (mod !== 0) parts.push(`Modificador permanente: ${mod > 0 ? "+" : ""}${mod}`);
+          elemento.title = `PV Máximo: ${valNum} (${parts.join(" | ")}. Editável manualmente)`;
           atualizarCampoDebounced("status", "pv_max", valNum, true);
           atualizarCampoDebounced("status", "pv_max_mod", mod, true);
           return;
         } else {
-          const int = parseInt(agenteAtual.atributos?.inteligencia) || 0;
-          const sab = parseInt(agenteAtual.atributos?.sabedoria) || 0;
-          const base = Math.floor((int + sab) / 5);
-          if (!valNum || valNum <= 0) {
-            elemento.value = base > 0 ? base : "";
-            agenteAtual.status.pd_max = base;
+          if (bonusHabs.temTatuagemArrepiante) {
+            elemento.value = 1;
+            agenteAtual.status.pd_max = 1;
             agenteAtual.status.pd_max_mod = 0;
-            elemento.title = `PD Máximo: ${base} (Calculado pelos atributos: ${base})`;
-            atualizarCampoDebounced("status", "pd_max", base, true);
+            elemento.title = "PD Máximo: 1 (Travado pela Tatuagem Arrepiante)";
+            atualizarCampoDebounced("status", "pd_max", 1, true);
             atualizarCampoDebounced("status", "pd_max_mod", 0, true);
             return;
           }
-          const mod = valNum - base;
+          const int = parseInt(agenteAtual.atributos?.inteligencia) || 0;
+          const sab = parseInt(agenteAtual.atributos?.sabedoria) || 0;
+          const baseAtributos = Math.floor((int + sab) / 5);
+          const baseCalculada = baseAtributos + bonusHabs.bonusPdTotal;
+          if (!valNum || valNum <= 0) {
+            elemento.value = baseCalculada > 0 ? baseCalculada : "";
+            agenteAtual.status.pd_max = baseCalculada;
+            agenteAtual.status.pd_max_mod = 0;
+            const parts = [`Base atributos: ${baseAtributos}`];
+            if (bonusHabs.detalhePdInt) parts.push(bonusHabs.detalhePdInt);
+            if (bonusHabs.detalhePdSab) parts.push(bonusHabs.detalhePdSab);
+            elemento.title = `PD Máximo: ${baseCalculada} (${parts.join(" | ")})`;
+            atualizarCampoDebounced("status", "pd_max", baseCalculada, true);
+            atualizarCampoDebounced("status", "pd_max_mod", 0, true);
+            return;
+          }
+          const mod = valNum - baseCalculada;
           agenteAtual.status.pd_max = valNum;
           agenteAtual.status.pd_max_mod = mod;
-          const txt = mod !== 0 ? ` | Modificador permanente: ${mod > 0 ? "+" : ""}${mod}` : "";
-          elemento.title = `PD Máximo: ${valNum} (Base atributos: ${base}${txt}. Editável manualmente)`;
+          const parts = [`Base atributos: ${baseAtributos}`];
+          if (bonusHabs.detalhePdInt) parts.push(bonusHabs.detalhePdInt);
+          if (bonusHabs.detalhePdSab) parts.push(bonusHabs.detalhePdSab);
+          if (mod !== 0) parts.push(`Modificador permanente: ${mod > 0 ? "+" : ""}${mod}`);
+          elemento.title = `PD Máximo: ${valNum} (${parts.join(" | ")}. Editável manualmente)`;
           atualizarCampoDebounced("status", "pd_max", valNum, true);
           atualizarCampoDebounced("status", "pd_max_mod", mod, true);
           return;
