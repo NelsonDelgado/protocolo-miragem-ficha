@@ -2674,7 +2674,7 @@ if (formFicha) {
         const valAttr = parseInt(agenteAtual?.atributos?.[attr]) || 0;
         const pts = Math.floor(valAttr / divisor);
         const attrLabel = attr === "corpo" ? "Corpo" : "Vigor";
-        badgeStatHtml = `<span class="habilidade-stat-badge" style="background: rgba(30, 144, 255, 0.15); color: #1e90ff; border: 1px solid rgba(30, 144, 255, 0.3); padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: bold; margin-left: 6px;">+${pts} PV (${attrLabel}: ${valAttr})</span>`;
+        badgeStatHtml = `<span class="habilidade-stat-badge" style="background: rgba(220, 53, 69, 0.15); color: #dc3545; border: 1px solid rgba(220, 53, 69, 0.35); padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: bold; margin-left: 6px;">+${pts} PV (${attrLabel}: ${valAttr})</span>`;
       } else if (idLower.includes("dedicacao") || idLower.includes("dedicação") || nomeLower.includes("dedicacao") || nomeLower.includes("dedicação")) {
         const tier = (idLower.includes("soberana") || nomeLower.includes("soberana")) ? 3 : ((idLower.includes("insistente") || nomeLower.includes("insistente")) ? 2 : 1);
         const divisor = tier === 3 ? 10 : (tier === 2 ? 15 : 20);
@@ -2682,7 +2682,7 @@ if (formFicha) {
         const valAttr = parseInt(agenteAtual?.atributos?.[attr]) || 0;
         const pts = Math.floor(valAttr / divisor);
         const attrLabel = attr === "sabedoria" ? "Sabedoria" : "Intelecto";
-        badgeStatHtml = `<span class="habilidade-stat-badge" style="background: rgba(155, 89, 182, 0.15); color: #9b59b6; border: 1px solid rgba(155, 89, 182, 0.3); padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: bold; margin-left: 6px;">+${pts} PD (${attrLabel}: ${valAttr})</span>`;
+        badgeStatHtml = `<span class="habilidade-stat-badge" style="background: rgba(30, 144, 255, 0.15); color: #1e90ff; border: 1px solid rgba(30, 144, 255, 0.35); padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: bold; margin-left: 6px;">+${pts} PD (${attrLabel}: ${valAttr})</span>`;
       }
 
       card.innerHTML = `
@@ -3122,15 +3122,15 @@ if (formFicha) {
       if (isVitalidade) {
         buttonsHtml = `
           <div style="display: flex; gap: 6px;">
-            <button type="button" class="modal-list-item-btn btn-add-vig" style="background: #1e90ff; border-color: #1e90ff; padding: 4px 8px; font-size: 11px;" title="Adicionar com foco em Vigor">+ Vigor</button>
-            <button type="button" class="modal-list-item-btn btn-add-cor" style="background: #1e90ff; border-color: #1e90ff; padding: 4px 8px; font-size: 11px;" title="Adicionar com foco em Corpo">+ Corpo</button>
+            <button type="button" class="modal-list-item-btn btn-add-vig" style="background: #dc3545; border-color: #dc3545; padding: 4px 8px; font-size: 11px;" title="Adicionar com foco em Vigor">+ Vigor</button>
+            <button type="button" class="modal-list-item-btn btn-add-cor" style="background: #dc3545; border-color: #dc3545; padding: 4px 8px; font-size: 11px;" title="Adicionar com foco em Corpo">+ Corpo</button>
           </div>
         `;
       } else if (isDedicacao) {
         buttonsHtml = `
           <div style="display: flex; gap: 6px;">
-            <button type="button" class="modal-list-item-btn btn-add-int" style="background: #9b59b6; border-color: #9b59b6; padding: 4px 8px; font-size: 11px;" title="Adicionar com foco em Intelecto">+ Intelecto</button>
-            <button type="button" class="modal-list-item-btn btn-add-sab" style="background: #9b59b6; border-color: #9b59b6; padding: 4px 8px; font-size: 11px;" title="Adicionar com foco em Sabedoria">+ Sabedoria</button>
+            <button type="button" class="modal-list-item-btn btn-add-int" style="background: #1e90ff; border-color: #1e90ff; padding: 4px 8px; font-size: 11px;" title="Adicionar com foco em Intelecto">+ Intelecto</button>
+            <button type="button" class="modal-list-item-btn btn-add-sab" style="background: #1e90ff; border-color: #1e90ff; padding: 4px 8px; font-size: 11px;" title="Adicionar com foco em Sabedoria">+ Sabedoria</button>
           </div>
         `;
       }
