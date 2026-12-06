@@ -3443,10 +3443,6 @@ if (formFicha) {
             "status.gc": novoGC
           })).catch(e => console.error("Erro ao salvar poder e GC:", e));
         }
-
-        if (ehMinorDivinity) {
-          alert("Minor Divinity: +10 GC adicionados (em vez de +5). Lembre-se de rolar 1d4+1 e subtrair esse valor manualmente do seu PD Máximo (redução permanente).");
-        }
       } else if (currentModalType === "ritual") {
         if (!agenteAtual.habilidades) agenteAtual.habilidades = { lista: [], rituais: [] };
         if (!Array.isArray(agenteAtual.habilidades.rituais)) agenteAtual.habilidades.rituais = [];
@@ -4318,10 +4314,6 @@ if (formFicha) {
               "habilidades.lista": agenteAtual.habilidades.lista,
               "status.gc": novoGC
             }).catch(err => console.error("Erro ao salvar habilidades e GC:", err));
-
-            if (ehMinorDivinity) {
-              alert("Minor Divinity: +10 GC adicionados (em vez de +5). Lembre-se de rolar 1d4+1 e subtrair esse valor manualmente do seu PD Máximo (redução permanente).");
-            }
           } else {
             atualizarCalculosAutomaticos(true);
 
