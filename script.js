@@ -4613,12 +4613,198 @@ if (formFicha) {
     });
   }
 
+  let budgetCardsInitialized = false;
+  function setupSkillBudgetNavigation() {
+    if (budgetCardsInitialized) return;
+    const cards = document.querySelectorAll(".skill-budget-card[data-target]");
+    const toggleBtn = document.getElementById("btn-toggle-skill-budget");
+    const wrapper = document.getElementById("skills-budget-wrapper");
+    if (!cards.length && !toggleBtn) return;
+    budgetCardsInitialized = true;
+
+    if (toggleBtn && wrapper) {
+      toggleBtn.addEventListener("click", () => {
+        const isHidden = wrapper.classList.toggle("hidden");
+        const expanded = !isHidden;
+        toggleBtn.setAttribute("aria-expanded", String(expanded));
+        toggleBtn.textContent = expanded ? "Ocultar Nível 0 ▴" : "Calculadora Nível 0 ▾";
+        if (expanded) {
+          atualizarOrcamentoPericias();
+        }
+      });
+    }
+
+    cards.forEach((card) => {
+      card.addEventListener("click", () => {
+        const targetId = card.getAttribute("data-target");
+        const col = targetId ? document.getElementById(targetId) : null;
+        if (!col) return;
+        col.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        col.classList.add("skill-column-highlight");
+        setTimeout(() => col.classList.remove("skill-column-highlight"), 1200);
+      });
+    });
+  }
+
+  function atualizarOrcamentoPericias() {
+    if (!document.getElementById("skills-budget-bar")) return;
+    setupSkillBudgetNavigation();
+
+    const lerAttr = (chave) => {
+      const el = document.getElementById(`atributos-${chave}`);
+      if (el) return parseInt(el.value, 10) || 0;
+      return parseInt(agenteAtual?.atributos?.[chave], 10) || 0;
+    };
+
+    const vig = lerAttr("vigor");
+    const agi = lerAttr("agilidade");
+    const forca = lerAttr("forca");
+    const intel = lerAttr("inteligencia");
+    const sab = lerAttr("sabedoria");
+    const car = lerAttr("carisma");
+    const hum = lerAttr("humanidade");
+
+    const bonusHum = hum * 7.5;
+    const totalFisicas = Math.max(0, vig + agi + forca);
+    const totalIntelectuais = Math.max(0, intel * 3);
+    const totalSociais = Math.max(0, Math.floor(sab + car + bonusHum));
+
+    const calcularColuna = (colId, excluirIds = []) => {
+      const col = document.getElementById(colId);
+      if (!col) return { gasto: 0, itens: [], acima90: [] };
+      let gasto = 0;
+      const itens = [];
+      const acima90 = [];
+
+      col.querySelectorAll(".linha-pericia").forEach((row) => {
+        const actualInput = row.querySelector("input[type='number']:not(.input-base-fixa)");
+        if (!actualInput || excluirIds.includes(actualInput.id)) return;
+        if (actualInput.value === "" || actualInput.value === null) return;
+
+        const baseInput = row.querySelector(".input-base-fixa");
+        const base = baseInput ? (parseInt(baseInput.value, 10) || 0) : 0;
+        const atual = parseInt(actualInput.value, 10) || 0;
+        const investido = Math.max(0, atual - base);
+
+        const labelEl = row.querySelector(".label-pericia");
+        let nome = labelEl ? labelEl.textContent.replace(/\{[^}]*\}/g, "").trim() : actualInput.id;
+        const especEl = row.querySelector("select, input[type='text']");
+        if (especEl && especEl.value && especEl.value.trim()) {
+          nome += ` (${especEl.value.trim()})`;
+        }
+
+        if (investido > 0) {
+          gasto += investido;
+          itens.push(`• ${nome}: +${investido} (Base ${base} → Atual ${atual})`);
+        }
+        if (atual > 90) {
+          acima90.push(`${nome} (${atual}%)`);
+        }
+      });
+
+      return { gasto, itens, acima90 };
+    };
+
+    const atualizarCard = ({ key, titulo, total, formulaDesc, colId, excluirIds = [], notaExtra = "" }) => {
+      const card = document.getElementById(`budget-card-${key}`);
+      const spentEl = document.getElementById(`budget-spent-${key}`);
+      const totalEl = document.getElementById(`budget-total-${key}`);
+      const statusEl = document.getElementById(`budget-status-${key}`);
+      const fillEl = document.getElementById(`budget-fill-${key}`);
+      if (!card || !spentEl || !totalEl || !statusEl || !fillEl) return;
+
+      const { gasto, itens, acima90 } = calcularColuna(colId, excluirIds);
+      const restante = total - gasto;
+
+      spentEl.textContent = gasto;
+      totalEl.textContent = total;
+
+      card.classList.remove("budget-vazio", "budget-disponivel", "budget-completo", "budget-excedido");
+
+      let resumoLinha = "";
+      if (total === 0 && gasto === 0) {
+        card.classList.add("budget-vazio");
+        statusEl.textContent = "Defina atributos";
+        fillEl.style.width = "0%";
+        resumoLinha = "• Defina os atributos na Página 1 para calcular o orçamento.";
+      } else if (gasto < total) {
+        card.classList.add("budget-disponivel");
+        statusEl.textContent = `${restante} pts restantes`;
+        fillEl.style.width = `${Math.min(100, Math.round((gasto / total) * 100))}%`;
+        resumoLinha = `• Restantes para distribuir: ${restante} pts`;
+      } else if (gasto === total) {
+        card.classList.add("budget-completo");
+        statusEl.textContent = "✓ Completo";
+        fillEl.style.width = "100%";
+        resumoLinha = "• Orçamento inicial 100% distribuído!";
+      } else {
+        const excesso = gasto - total;
+        card.classList.add("budget-excedido");
+        statusEl.textContent = `+${excesso} acima`;
+        fillEl.style.width = "100%";
+        resumoLinha = `• Acima do orçamento inicial: +${excesso} pts (pode incluir melhorias de nível)`;
+      }
+
+      const linhas = [
+        `Orçamento de Perícias ${titulo}`,
+        "──────────────────────────────────────────",
+        `• Fórmula: ${formulaDesc}`,
+        `• Pontos investidos: ${gasto} / ${total} pts`,
+        resumoLinha
+      ];
+
+      if (itens.length > 0) {
+        linhas.push("──────────────────────────────────────────");
+        linhas.push("Investimento por perícia:");
+        linhas.push(...itens);
+      }
+      if (acima90.length > 0) {
+        linhas.push("──────────────────────────────────────────");
+        linhas.push(`⚠ Acima do limite inicial (90%): ${acima90.join(", ")}`);
+      }
+      if (notaExtra) {
+        linhas.push("──────────────────────────────────────────");
+        linhas.push(notaExtra);
+      }
+
+      card.title = linhas.join("\n");
+    };
+
+    atualizarCard({
+      key: "fisicas",
+      titulo: "Físicas",
+      total: totalFisicas,
+      formulaDesc: `Vigor (${vig}) + Agilidade (${agi}) + Força (${forca}) = ${totalFisicas} pts`,
+      colId: "col-pericias-fisicas"
+    });
+
+    atualizarCard({
+      key: "intelectuais",
+      titulo: "Intelectuais",
+      total: totalIntelectuais,
+      formulaDesc: `Inteligência (${intel}) × 3 = ${totalIntelectuais} pts`,
+      colId: "col-pericias-intelectuais",
+      excluirIds: ["pericias-credito"],
+      notaExtra: "Nota: Crédito não consome pontos de perícia."
+    });
+
+    const bonusHumStr = Number.isInteger(bonusHum) ? String(bonusHum) : bonusHum.toFixed(1);
+    atualizarCard({
+      key: "sociais",
+      titulo: "Sociais",
+      total: totalSociais,
+      formulaDesc: `Sabedoria (${sab}) + Carisma (${car}) + (Humanidade ${hum} × 7.5 = ${bonusHumStr}) = ${totalSociais} pts`,
+      colId: "col-pericias-sociais"
+    });
+  }
+
   function carregarFichaNaTela() {
     if (!agenteId) {
       renderizarTudoInterativo();
       setupInteractiveButtons();
       atualizarIndicadoresPericiaDiv5();
       atualizarCalculosAutomaticos(false);
+      atualizarOrcamentoPericias();
       return;
     }
 
@@ -4737,9 +4923,11 @@ if (formFicha) {
       }
       renderizarTudoInterativo();
       atualizarCalculosAutomaticos(false);
+      atualizarOrcamentoPericias();
     });
     setupInteractiveButtons();
     atualizarIndicadoresPericiaDiv5();
+    atualizarOrcamentoPericias();
   }
 
   formFicha.addEventListener("input", (evento) => {
@@ -4756,6 +4944,7 @@ if (formFicha) {
         const val = parseInt(atualInput.value, 10) || 0;
         div5Span.textContent = `(${Math.floor(val / 5)})`;
       }
+      atualizarOrcamentoPericias();
     }
 
     // Impede de tentar salvar o caminho invisível da imagem. A foto já tem um script de save próprio
@@ -4832,6 +5021,9 @@ if (formFicha) {
         if (chave !== "humanidade" && chave !== "carisma") {
           atualizarCalculosAutomaticos(true);
         }
+        atualizarOrcamentoPericias();
+      } else if (categoria === "pericias") {
+        atualizarOrcamentoPericias();
       }
 
       // Envia APENAS o campo específico para a nuvem para não apagar edições de outros (ex: Mestre)
@@ -4938,6 +5130,9 @@ if (formFicha) {
         if (chave !== "humanidade" && chave !== "carisma") {
           atualizarCalculosAutomaticos(true);
         }
+        atualizarOrcamentoPericias();
+      } else if (categoria === "pericias") {
+        atualizarOrcamentoPericias();
       }
 
       // Salva imediatamente com delay reduzido ao sair do campo
