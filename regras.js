@@ -2451,7 +2451,7 @@ export const REGRAS = {
     {"id": "disfarcada", "nome": "Disfarçada", "preco": 50, "peso": 0.1, "desc": "Disfarce para a arma ser discreta; concede +2 em testes de outros seres para perceberem que é uma arma."},
     {"id": "serrilhada", "nome": "Serrilhada", "preco": 15, "peso": -0.1, "desc": "Apenas armas de corte: fornece +2 no dano de corte, mas a arma quebra em falha crítica."},
     {"id": "melhoria_improvisada", "nome": "Melhoria Improvisada", "preco": 25, "peso": 0.5, "desc": "Muda o tipo de dano (entre Corte, Impacto ou Perfurante) e concede +1 de dano."},
-    {"id": "pesada", "nome": "Pesada", "preco": 50, "peso": 0.0, "desc": "Armas com DB: dobra o peso da arma e aumenta a categoria do DB em 1 (ex: 1d6 para 2d6)."},
+    {"id": "pesada", "nome": "Pesada", "preco": 50, "peso": 0.0, "desc": "Dobra o peso da arma. Se a arma já tiver DB, aumenta a categoria do DB em +1 (ex: +1d6 para +2d6). Se a arma não tiver DB (como a Foice), passa a adicionar + DB ao dano normal."},
     {"id": "acorrentada", "nome": "Acorrentada", "preco": 30, "peso": 1.5, "desc": "Apenas Armas Leves CC: aumenta o alcance para Curto (até 14m)."},
   ],
 

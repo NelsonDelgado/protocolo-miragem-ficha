@@ -579,210 +579,94 @@ select:focus {
   font-size: clamp(24px, 4vw, 34px);
 }
 
-.section-title-with-action {
+.section-title-skills {
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.section-title-heading {
-  margin: 0;
-  font-size: inherit;
-  font-family: inherit;
-  font-weight: inherit;
-  line-height: 1.1;
 }
 
 .btn-skill-budget-toggle {
   position: absolute;
-  right: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-  padding: 4px 10px;
-  border: 1.5px solid var(--line);
-  background: rgba(255, 255, 255, 0.55);
-  color: var(--ink);
+  right: 8px;
+  bottom: 3px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--muted);
   font-family: Arial, Helvetica, sans-serif;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: none;
   text-shadow: none;
+  letter-spacing: 0.01em;
+  line-height: 1;
   cursor: pointer;
-  transition: background-color 0.15s ease, opacity 0.15s ease;
+  opacity: 0.78;
+  transition: opacity 0.15s ease, color 0.15s ease;
 }
 
 .btn-skill-budget-toggle:hover,
 .btn-skill-budget-toggle[aria-expanded="true"] {
-  background: rgba(255, 255, 255, 0.9);
+  opacity: 1;
+  color: var(--ink);
 }
 
 .skills-budget-wrapper {
-  margin-bottom: 10px;
-}
-
-.skills-budget-note {
-  margin: 0 0 6px;
-  font-size: 11px;
-  font-style: italic;
-  color: var(--muted);
-  text-align: center;
+  margin-bottom: 8px;
 }
 
 .skills-budget-bar {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  min-width: 0;
-}
-
-.skill-budget-card {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  width: 100%;
-  min-width: 0;
-  padding: 9px 11px;
-  border: 2px solid var(--line);
-  background: rgba(255, 255, 255, 0.54);
-  color: var(--ink);
-  text-align: left;
-  cursor: pointer;
-  transition: transform 0.12s ease, box-shadow 0.15s ease, background-color 0.15s ease;
-}
-
-.skill-budget-card:hover {
-  transform: translateY(-1px);
-  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.15);
-  background: rgba(255, 255, 255, 0.82);
-}
-
-.skill-budget-card:active {
-  transform: translateY(0);
-  box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.18);
-}
-
-.skill-budget-top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px;
+  justify-content: center;
   flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 5px 10px;
+  border: 1px dashed var(--line);
+  background: rgba(255, 255, 255, 0.35);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.skill-budget-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 2px 4px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.skill-budget-item:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .skill-budget-title {
-  font-family: Georgia, "Times New Roman", serif;
-  font-weight: 900;
-  font-size: 13px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.skill-budget-item strong {
+  color: var(--ink);
+  font-weight: 700;
 }
 
 .skill-budget-status {
-  font-size: 10px;
-  font-weight: 700;
-  padding: 2px 7px;
-  border-radius: 3px;
-  border: 1px solid transparent;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-}
-
-.skill-budget-metrics {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.skill-budget-numbers {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 3px;
-  font-size: 14px;
-  color: var(--muted);
-}
-
-.skill-budget-numbers strong {
-  font-size: 20px;
-  line-height: 1;
-  color: var(--ink);
-  font-weight: 800;
-}
-
-.skill-budget-sep {
-  opacity: 0.6;
-}
-
-.skill-budget-numbers small {
   font-size: 11px;
-  text-transform: uppercase;
-  margin-left: 1px;
-}
-
-.skill-budget-formula {
-  font-size: 10px;
-  font-family: monospace;
   color: var(--muted);
-  letter-spacing: 0.02em;
 }
 
-.skill-budget-progress {
-  width: 100%;
-  height: 7px;
-  background: rgba(0, 0, 0, 0.1);
-  border: 1px solid rgba(0, 0, 0, 0.22);
-  overflow: hidden;
-}
-
-.skill-budget-fill {
-  height: 100%;
-  width: 0%;
-  transition: width 0.25s ease, background-color 0.2s ease;
-}
-
-/* Estados do Orçamento de Perícias (Paleta neutra integrada à ficha) */
-.skill-budget-card.budget-vazio .skill-budget-status {
-  background: rgba(0, 0, 0, 0.04);
-  color: var(--muted);
-  border-color: rgba(0, 0, 0, 0.16);
-}
-.skill-budget-card.budget-vazio .skill-budget-fill {
-  background: #999;
-}
-
-.skill-budget-card.budget-disponivel .skill-budget-status {
-  background: rgba(0, 0, 0, 0.06);
-  color: #3a3a3a;
-  border-color: rgba(0, 0, 0, 0.22);
-}
-.skill-budget-card.budget-disponivel .skill-budget-fill {
-  background: #5a5a5a;
-}
-
-.skill-budget-card.budget-completo .skill-budget-status {
-  background: var(--panel);
-  color: var(--ink);
-  border-color: var(--line);
-}
-.skill-budget-card.budget-completo .skill-budget-fill {
-  background: #222222;
-}
-
-.skill-budget-card.budget-excedido .skill-budget-status {
-  background: rgba(0, 0, 0, 0.1);
-  color: #1f1f1f;
-  border-color: #3a3a3a;
-  border-style: dashed;
-}
-.skill-budget-card.budget-excedido .skill-budget-fill {
-  background: repeating-linear-gradient(45deg, #2b2b2b 0 4px, #585858 4px 8px);
+.skill-budget-divider {
+  opacity: 0.35;
+  user-select: none;
 }
 
 .skill-column.skill-column-highlight {
-  box-shadow: 0 0 0 3px var(--focus);
+  box-shadow: 0 0 0 2px var(--line);
   transition: box-shadow 0.3s ease;
 }
 
@@ -1286,7 +1170,6 @@ input[type="number"]::-webkit-outer-spin-button {
   }
 
   .new-agent-panel,
-  .skills-budget-bar,
   .skills-grid,
   .status-level-grid,
   .profile-grid,
@@ -1296,14 +1179,12 @@ input[type="number"]::-webkit-outer-spin-button {
     grid-template-columns: 1fr;
   }
 
-  .section-title-with-action {
-    flex-direction: column;
-    gap: 6px;
+  .skill-budget-divider {
+    display: none;
   }
 
-  .btn-skill-budget-toggle {
-    position: static;
-    transform: none;
+  .section-title-skills {
+    padding-bottom: 16px;
   }
 
   .new-agent-panel .btn,
@@ -1990,67 +1871,9 @@ body.dark-theme .total-box {
   background: #2d2d2d;
 }
 
-body.dark-theme .btn-skill-budget-toggle {
-  background: rgba(20, 20, 20, 0.55);
-  color: var(--ink);
+body.dark-theme .skills-budget-bar {
+  background: rgba(30, 30, 30, 0.35);
   border-color: var(--line);
-}
-
-body.dark-theme .btn-skill-budget-toggle:hover,
-body.dark-theme .btn-skill-budget-toggle[aria-expanded="true"] {
-  background: rgba(55, 55, 55, 0.9);
-}
-
-body.dark-theme .skill-budget-card {
-  background: rgba(30, 30, 30, 0.54);
-  border-color: var(--line);
-}
-
-body.dark-theme .skill-budget-card:hover {
-  background: rgba(42, 42, 42, 0.78);
-  box-shadow: 2px 2px 0 rgba(255, 255, 255, 0.08);
-}
-
-body.dark-theme .skill-budget-progress {
-  background: rgba(255, 255, 255, 0.07);
-  border-color: rgba(255, 255, 255, 0.18);
-}
-
-body.dark-theme .skill-budget-card.budget-vazio .skill-budget-status {
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--muted);
-  border-color: rgba(255, 255, 255, 0.12);
-}
-body.dark-theme .skill-budget-card.budget-vazio .skill-budget-fill {
-  background: #555;
-}
-
-body.dark-theme .skill-budget-card.budget-disponivel .skill-budget-status {
-  background: rgba(255, 255, 255, 0.07);
-  color: #cfcfcf;
-  border-color: rgba(255, 255, 255, 0.18);
-}
-body.dark-theme .skill-budget-card.budget-disponivel .skill-budget-fill {
-  background: #8f8f8f;
-}
-
-body.dark-theme .skill-budget-card.budget-completo .skill-budget-status {
-  background: #353535;
-  color: #fbfbf8;
-  border-color: #6e6e6e;
-}
-body.dark-theme .skill-budget-card.budget-completo .skill-budget-fill {
-  background: #d2d2d2;
-}
-
-body.dark-theme .skill-budget-card.budget-excedido .skill-budget-status {
-  background: rgba(255, 255, 255, 0.12);
-  color: #ededeb;
-  border-color: #888;
-  border-style: dashed;
-}
-body.dark-theme .skill-budget-card.budget-excedido .skill-budget-fill {
-  background: repeating-linear-gradient(45deg, #b5b5b5 0 4px, #737373 4px 8px);
 }
 
 body.dark-theme .skill-column {

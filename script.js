@@ -25,7 +25,7 @@ import {
   signOut,
 } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
 
-import { REGRAS } from "./regras.js?v=34";
+import { REGRAS } from "./regras.js?v=35";
 
 const firebaseConfig = {
   // Dados de autenticacao firebase
@@ -1731,6 +1731,43 @@ if (formFicha) {
     return mod;
   }
 
+  // Escala oficial de categorias de DB (Regras pág. 32 e 38)
+  const CATEGORIAS_DB = ["-2", "-1", "0", "+1d4", "+1d6", "+2d6", "+3d6", "+4d6", "+5d6"];
+
+  function calcularDbAumentado(dbAtual, passos = 1) {
+    const idx = CATEGORIAS_DB.indexOf(String(dbAtual || "0"));
+    const baseIdx = idx >= 0 ? idx : 2;
+    return CATEGORIAS_DB[Math.min(CATEGORIAS_DB.length - 1, baseIdx + passos)];
+  }
+
+  function armaTemModificacaoPesada(arma) {
+    return Array.isArray(arma?.melhorias) &&
+      arma.melhorias.some(m => String(m || "").toLowerCase().trim() === "pesada");
+  }
+
+  function agenteTemRunaDaPele() {
+    const eqs = Array.isArray(agenteAtual?.inventario?.equipamentos) ? agenteAtual.inventario.equipamentos : [];
+    const habs = Array.isArray(agenteAtual?.habilidades?.lista) ? agenteAtual.habilidades.lista : [];
+    const matchRuna = (obj) => {
+      const texto = `${obj?.id || ""} ${obj?.nome || ""} ${obj?.desc || ""} ${obj?.descricao || ""}`.toLowerCase();
+      return texto.includes("runa_da_pele") || texto.includes("runa da pele");
+    };
+    return eqs.some(matchRuna) || habs.some(matchRuna);
+  }
+
+  function agenteTemExoesqueletoMilitar() {
+    const eqs = Array.isArray(agenteAtual?.inventario?.equipamentos) ? agenteAtual.inventario.equipamentos : [];
+    return eqs.some(eq => {
+      const texto = `${eq?.id || ""} ${eq?.nome || ""}`.toLowerCase();
+      return texto.includes("exoesqueleto_militar") || texto.includes("exoesqueleto militar");
+    });
+  }
+
+  function isPoderMinorDivinity(item) {
+    const texto = `${item?.id || ""} ${item?.nome || ""}`.toLowerCase();
+    return texto.includes("minor_divinity") || texto.includes("minor divinity");
+  }
+
   function calcularEAtualizarCargaESpeed(salvarNuvem = false) {
     if (!agenteAtual) return;
     
@@ -1783,6 +1820,8 @@ if (formFicha) {
     armas.forEach(arma => {
       const q = parseInt(arma.qtd) || 1;
       const basePeso = parseFloat(arma.peso) || 0;
+      const temPesada = armaTemModificacaoPesada(arma);
+      const pesoBaseEfetivo = temPesada ? (basePeso * 2) : basePeso;
       let extraPeso = 0;
       if (Array.isArray(arma.melhorias)) {
         arma.melhorias.forEach(melNome => {
@@ -1800,7 +1839,7 @@ if (formFicha) {
         pesoBalas = totalBalas * 0.01;
       }
 
-      pesoTotal += (basePeso + extraPeso + pesoBalas) * q;
+      pesoTotal += (pesoBaseEfetivo + extraPeso + pesoBalas) * q;
     });
 
     // 2. Equipamentos Gerais
@@ -1833,6 +1872,8 @@ if (formFicha) {
 
     if (badgeEl && penalidadeTextEl && deslocamentoTextEl) {
       let baseSpeed = 6.0;
+      const detalhesSpeed = ["Base: 6.0m"];
+
       // Habilidade "Atlético" (Regras Oficiais pág. 44): Recebe +3m em seu deslocamento
       const temAtletico = Array.isArray(agenteAtual.habilidades?.lista) &&
         agenteAtual.habilidades.lista.some(h => {
@@ -1841,10 +1882,22 @@ if (formFicha) {
         });
       if (temAtletico) {
         baseSpeed += 3.0;
+        detalhesSpeed.push("Atlético: +3.0m");
+      }
+
+      // Runa da Pele (Bandas Além do Véu pág. 46): +1.5m em deslocamento
+      const temRunaPele = agenteTemRunaDaPele();
+      if (temRunaPele) {
+        baseSpeed += 1.5;
+        detalhesSpeed.push("Runa da Pele: +1.5m");
       }
 
       const modFerimentos = calcularModificadorDeslocamento(agenteAtual.perfil?.traumas);
+      if (modFerimentos !== 0) {
+        detalhesSpeed.push(`Ferimentos: ${modFerimentos > 0 ? "+" : ""}${modFerimentos.toFixed(1)}m`);
+      }
       let speedCalculado = Math.max(0, baseSpeed + modFerimentos);
+      const temExoesqueleto = agenteTemExoesqueletoMilitar();
 
       badgeEl.className = "carga-badge";
 
@@ -1863,19 +1916,25 @@ if (formFicha) {
         badgeEl.textContent = "CARGA MODERADA";
         penalidadeTextEl.textContent = "Deslocamento reduzido pela metade.";
         speedCalculado = speedCalculado / 2;
+        detalhesSpeed.push("Carga Moderada: ÷2");
         deslocamentoTextEl.textContent = `Deslocamento: ${speedCalculado.toFixed(1)}m`;
       } else if (pesoTotal <= cargaMax) {
         badgeEl.classList.add("carga-maxima");
         badgeEl.textContent = "CARGA MÁXIMA";
-        penalidadeTextEl.textContent = "+2 de penalidade em testes Físicos e metade do movimento.";
+        penalidadeTextEl.textContent = temExoesqueleto
+          ? "Metade do movimento (Exoesqueleto Militar ignora +2 em testes Físicos)."
+          : "+2 de penalidade em testes Físicos e metade do movimento.";
         speedCalculado = speedCalculado / 2;
+        detalhesSpeed.push("Carga Máxima: ÷2");
         deslocamentoTextEl.textContent = `Deslocamento: ${speedCalculado.toFixed(1)}m`;
       } else {
         badgeEl.classList.add("carga-sobrecarga");
         badgeEl.textContent = "SOBRECARGA";
         penalidadeTextEl.textContent = "Limite excedido! Personagem incapaz de se mover (0m).";
+        detalhesSpeed.push("Sobrecarga: 0m");
         deslocamentoTextEl.textContent = "Deslocamento: 0.0m";
       }
+      deslocamentoTextEl.title = `Deslocamento (${detalhesSpeed.join(" | ")})`;
     }
   }
 
@@ -2218,9 +2277,6 @@ if (formFicha) {
       else baseIndex = 5; // +2d6
     }
 
-    // Escala oficial de categorias de DB (Regras pág. 32 e 38)
-    const CATEGORIAS_DB = ["-2", "-1", "0", "+1d4", "+1d6", "+2d6", "+3d6", "+4d6", "+5d6"];
-
     // Habilidade "Golpe Pesado" (Regras pág. 38): Seu DB aumenta em uma categoria
     const countGolpePesado = Array.isArray(agenteAtual.habilidades?.lista)
       ? agenteAtual.habilidades.lista.filter(h => {
@@ -2294,12 +2350,12 @@ if (formFicha) {
     }
 
     // 5. Redução de Dano (RD): Soma de RD das vestimentas e proteções do inventário
-    let rdCalculado = 0;
+    let rdEquipamentos = 0;
     let temProtecaoPesada = false;
     eqs.forEach(eq => {
       if (eq.rd != null && eq.rd !== "") {
         const val = Number(eq.rd) || 0;
-        rdCalculado += val;
+        rdEquipamentos += val;
         // Pág. 86: Uma vestimenta é considerada Proteção Pesada se der 4 ou + de RD
         if (val >= 4) temProtecaoPesada = true;
       }
@@ -2312,23 +2368,46 @@ if (formFicha) {
         return n.includes("tanque_de_guerra") || n.includes("tanque de guerra");
       });
     const bonusTanque = (temTanqueDeGuerra && temProtecaoPesada) ? 2 : 0;
-    rdCalculado += bonusTanque;
+
+    // Runa da Pele (Bandas Além do Véu pág. 46): +2 RD
+    const bonusRunaPeleRd = agenteTemRunaDaPele() ? 2 : 0;
+
+    // Habilidade "Teorista das Conspirações" (pág. 51): +1 RD contra dano mental
+    const temTeorista = Array.isArray(agenteAtual.habilidades?.lista) &&
+      agenteAtual.habilidades.lista.some(h => {
+        const n = (h.id || h.nome || "").toLowerCase();
+        return n.includes("teorista_das_conspiracoes") || n.includes("teorista das conspirações") || n.includes("teorista das conspiracoes");
+      });
+
+    const rdCalculado = rdEquipamentos + bonusTanque + bonusRunaPeleRd;
 
     const rdEl = document.getElementById("combate-rd");
     if (rdEl && String(rdEl.value) !== String(rdCalculado)) {
       rdEl.value = rdCalculado;
     }
     if (rdEl) {
-      let infoRd = `Redução de Dano: ${rdCalculado}`;
-      if (bonusTanque > 0) infoRd += ` (inclui +2 por Tanque de Guerra em Proteção Pesada)`;
-      rdEl.title = infoRd;
+      const linhasRd = [`Redução de Dano (RD): ${rdCalculado}`];
+      const detalhesRd = [];
+      if (rdEquipamentos > 0) detalhesRd.push(`• Equipamentos/Proteções: ${rdEquipamentos}`);
+      if (bonusTanque > 0) detalhesRd.push(`• Tanque de Guerra (Proteção Pesada): +${bonusTanque}`);
+      if (bonusRunaPeleRd > 0) detalhesRd.push(`• Runa da Pele: +${bonusRunaPeleRd}`);
+      if (temTeorista) detalhesRd.push(`• Teorista das Conspirações: +1 RD contra dano mental`);
+      if (detalhesRd.length > 0) {
+        linhasRd.push("──────────────────────────────────────────", ...detalhesRd);
+      }
+      rdEl.title = linhasRd.join("\n");
     }
     agenteAtual.combate.rd = rdCalculado;
     if (deveSalvarNuvem) {
       atualizarCampoDebounced("combate", "rd", rdCalculado);
     }
 
-    // 5. Limites de Carga e Penalidades de Deslocamento
+    // Atualizar cards de armas caso alguma tenha modificação "Pesada" (que depende do DB atual)
+    if (Array.isArray(agenteAtual.inventario?.armas) && agenteAtual.inventario.armas.some(armaTemModificacaoPesada)) {
+      renderizarArmas();
+    }
+
+    // 6. Limites de Carga e Penalidades de Deslocamento
     calcularEAtualizarCargaESpeed(deveSalvarNuvem);
   }
 
@@ -2387,12 +2466,29 @@ if (formFicha) {
       const card = document.createElement("div");
       card.className = "interactive-item-card";
 
+      const temPesada = armaTemModificacaoPesada(arma);
+      const basePesoArma = parseFloat(arma.peso) || 0;
+      const pesoExibido = temPesada ? Number((basePesoArma * 2).toFixed(2)) : basePesoArma;
+
       let detailsStr = `<strong>${escapeHtml(arma.tipo || arma.categoria || "Arma")}</strong>`;
-      if (arma.dano && arma.dano !== "-") detailsStr += ` | Dano: <strong>${escapeHtml(arma.dano)}</strong>${arma.danoTipo && arma.danoTipo !== "-" ? ` (${escapeHtml(arma.danoTipo)})` : ""}`;
+      if (arma.dano && arma.dano !== "-") {
+        const danoBaseStr = String(arma.dano).trim();
+        let danoHtml = `<strong>${escapeHtml(danoBaseStr)}</strong>`;
+        if (temPesada && !/^stun$/i.test(danoBaseStr)) {
+          const dbAtual = agenteAtual?.combate?.db || "0";
+          if (/\bdb\b/i.test(danoBaseStr)) {
+            const dbPesada = calcularDbAumentado(dbAtual, 1);
+            danoHtml += ` <span style="font-size: 11px; color: var(--muted);" title="Modificação Pesada: DB sobe +1 categoria (${dbAtual} → ${dbPesada})">[Pesada: DB ${escapeHtml(dbPesada)}]</span>`;
+          } else {
+            danoHtml = `<strong>${escapeHtml(danoBaseStr)} + DB</strong> <span style="font-size: 11px; color: var(--muted);" title="Modificação Pesada: arma sem DB passa a adicionar + DB (${dbAtual})">[DB: ${escapeHtml(dbAtual)}]</span>`;
+          }
+        }
+        detailsStr += ` | Dano: ${danoHtml}${arma.danoTipo && arma.danoTipo !== "-" ? ` (${escapeHtml(arma.danoTipo)})` : ""}`;
+      }
       if (arma.alc && arma.alc !== "-") detailsStr += ` | Alc: <strong>${escapeHtml(arma.alc)}</strong>`;
       if (arma.atq && arma.atq !== "-") detailsStr += ` | Atq: <strong>${escapeHtml(String(arma.atq))}</strong>`;
       if (arma.fa && arma.fa !== "-") detailsStr += ` | Fa: <strong>${escapeHtml(String(arma.fa))}</strong>`;
-      detailsStr += ` | Peso: <strong>${arma.peso} kg</strong>`;
+      detailsStr += ` | Peso: <strong>${pesoExibido} kg</strong>${temPesada ? ' <span style="font-size: 10px; color: var(--muted);">(2× Pesada)</span>' : ""}`;
 
       const munMax = parseInt(arma.munMax) || 0;
       const isAtaqueDisparo = munMax > 0;
@@ -2439,7 +2535,7 @@ if (formFicha) {
               <select onchange="if(this.value){window.adicionarModificacaoArma(${index}, this.value); this.value='';}" style="font-size: 11px; padding: 1px 4px; height: 22px; width: auto; max-width: 175px;">
                 <option value="">+ Modificação...</option>
                 ${(REGRAS.modificacoesArmas || []).filter(mod => !modsList.includes(mod.nome)).map(mod => `
-                  <option value="${escapeHtml(mod.nome)}">${escapeHtml(mod.nome)} (+${mod.peso}kg)</option>
+                  <option value="${escapeHtml(mod.nome)}">${escapeHtml(mod.nome)} (${mod.id === "pesada" ? "2× peso" : `${mod.peso >= 0 ? "+" : ""}${mod.peso}kg`})</option>
                 `).join("")}
               </select>
             ` : ""}
@@ -3332,7 +3428,8 @@ if (formFicha) {
         renderizarHabilidadesPoderes();
         
         const gcAtual = parseInt(agenteAtual.status?.gc) || 0;
-        const novoGC = Math.min(50, gcAtual + 5);
+        const ehMinorDivinity = isPoderMinorDivinity(item);
+        const novoGC = Math.min(50, gcAtual + (ehMinorDivinity ? 10 : 5));
         if (!agenteAtual.status) agenteAtual.status = { gc: 0 };
         agenteAtual.status.gc = novoGC;
         const gcInput = document.getElementById("status-gc");
@@ -3345,6 +3442,10 @@ if (formFicha) {
             "habilidades.lista": agenteAtual.habilidades.lista,
             "status.gc": novoGC
           })).catch(e => console.error("Erro ao salvar poder e GC:", e));
+        }
+
+        if (ehMinorDivinity) {
+          alert("Minor Divinity: +10 GC adicionados (em vez de +5). Lembre-se de rolar 1d4+1 e subtrair esse valor manualmente do seu PD Máximo (redução permanente).");
         }
       } else if (currentModalType === "ritual") {
         if (!agenteAtual.habilidades) agenteAtual.habilidades = { lista: [], rituais: [] };
@@ -4204,7 +4305,8 @@ if (formFicha) {
 
           if (tipo === "poder" && isNew) {
             const gcAtual = parseInt(agenteAtual.status?.gc) || 0;
-            const novoGC = Math.min(50, gcAtual + 5);
+            const ehMinorDivinity = isPoderMinorDivinity({ nome });
+            const novoGC = Math.min(50, gcAtual + (ehMinorDivinity ? 10 : 5));
             if (!agenteAtual.status) agenteAtual.status = { gc: 0 };
             agenteAtual.status.gc = novoGC;
             const gcInput = document.getElementById("status-gc");
@@ -4216,6 +4318,10 @@ if (formFicha) {
               "habilidades.lista": agenteAtual.habilidades.lista,
               "status.gc": novoGC
             }).catch(err => console.error("Erro ao salvar habilidades e GC:", err));
+
+            if (ehMinorDivinity) {
+              alert("Minor Divinity: +10 GC adicionados (em vez de +5). Lembre-se de rolar 1d4+1 e subtrair esse valor manualmente do seu PD Máximo (redução permanente).");
+            }
           } else {
             atualizarCalculosAutomaticos(true);
 
@@ -4616,7 +4722,7 @@ if (formFicha) {
   let budgetCardsInitialized = false;
   function setupSkillBudgetNavigation() {
     if (budgetCardsInitialized) return;
-    const cards = document.querySelectorAll(".skill-budget-card[data-target]");
+    const cards = document.querySelectorAll(".skill-budget-item[data-target]");
     const toggleBtn = document.getElementById("btn-toggle-skill-budget");
     const wrapper = document.getElementById("skills-budget-wrapper");
     if (!cards.length && !toggleBtn) return;
@@ -4627,7 +4733,7 @@ if (formFicha) {
         const isHidden = wrapper.classList.toggle("hidden");
         const expanded = !isHidden;
         toggleBtn.setAttribute("aria-expanded", String(expanded));
-        toggleBtn.textContent = expanded ? "Ocultar Nível 0 ▴" : "Calculadora Nível 0 ▾";
+        toggleBtn.textContent = expanded ? "Ocultar pontos iniciais ▴" : "Pontos iniciais (Nível 0) ▾";
         if (expanded) {
           atualizarOrcamentoPericias();
         }
@@ -4641,7 +4747,7 @@ if (formFicha) {
         if (!col) return;
         col.scrollIntoView({ behavior: "smooth", block: "nearest" });
         col.classList.add("skill-column-highlight");
-        setTimeout(() => col.classList.remove("skill-column-highlight"), 1200);
+        setTimeout(() => col.classList.remove("skill-column-highlight"), 1000);
       });
     });
   }
@@ -4710,8 +4816,7 @@ if (formFicha) {
       const spentEl = document.getElementById(`budget-spent-${key}`);
       const totalEl = document.getElementById(`budget-total-${key}`);
       const statusEl = document.getElementById(`budget-status-${key}`);
-      const fillEl = document.getElementById(`budget-fill-${key}`);
-      if (!card || !spentEl || !totalEl || !statusEl || !fillEl) return;
+      if (!card || !spentEl || !totalEl || !statusEl) return;
 
       const { gasto, itens, acima90 } = calcularColuna(colId, excluirIds);
       const restante = total - gasto;
@@ -4719,30 +4824,20 @@ if (formFicha) {
       spentEl.textContent = gasto;
       totalEl.textContent = total;
 
-      card.classList.remove("budget-vazio", "budget-disponivel", "budget-completo", "budget-excedido");
-
       let resumoLinha = "";
       if (total === 0 && gasto === 0) {
-        card.classList.add("budget-vazio");
-        statusEl.textContent = "Defina atributos";
-        fillEl.style.width = "0%";
-        resumoLinha = "• Defina os atributos na Página 1 para calcular o orçamento.";
+        statusEl.textContent = "";
+        resumoLinha = "• Defina os atributos na Página 1 para calcular o orçamento inicial.";
       } else if (gasto < total) {
-        card.classList.add("budget-disponivel");
-        statusEl.textContent = `${restante} pts restantes`;
-        fillEl.style.width = `${Math.min(100, Math.round((gasto / total) * 100))}%`;
-        resumoLinha = `• Restantes para distribuir: ${restante} pts`;
+        statusEl.textContent = `(${restante} rest.)`;
+        resumoLinha = `• Restantes para distribuir (Nível 0): ${restante} pts`;
       } else if (gasto === total) {
-        card.classList.add("budget-completo");
-        statusEl.textContent = "✓ Completo";
-        fillEl.style.width = "100%";
-        resumoLinha = "• Orçamento inicial 100% distribuído!";
+        statusEl.textContent = "(✓)";
+        resumoLinha = "• Pontos iniciais (Nível 0) 100% distribuídos.";
       } else {
         const excesso = gasto - total;
-        card.classList.add("budget-excedido");
-        statusEl.textContent = `+${excesso} acima`;
-        fillEl.style.width = "100%";
-        resumoLinha = `• Acima do orçamento inicial: +${excesso} pts (pode incluir melhorias de nível)`;
+        statusEl.textContent = `(+${excesso})`;
+        resumoLinha = `• Acima do inicial (Nível 0): +${excesso} pts (pode incluir melhorias de nível 1d10/1d4)`;
       }
 
       const linhas = [

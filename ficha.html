@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Ficha do Agente - Protocolo Miragem</title>
-    <link rel="stylesheet" href="style.css?v=35" />
+    <link rel="stylesheet" href="style.css?v=37" />
   </head>
   <body class="ficha-body">
     <!-- Botão Flutuante de Modo Escuro Minimalista -->
@@ -209,79 +209,37 @@
         </section>
 
         <section class="sheet-page page-two">
-          <div class="section-title section-title-with-action">
-            <h2 class="section-title-heading">TABELA DE PERÍCIAS</h2>
+          <h2 class="section-title section-title-skills">
+            TABELA DE PERÍCIAS
             <button
               type="button"
               id="btn-toggle-skill-budget"
               class="btn-skill-budget-toggle"
               aria-expanded="false"
               aria-controls="skills-budget-wrapper"
-              title="Mostrar/ocultar calculadora de pontos iniciais de perícia (Nível 0)"
+              title="Mostrar/ocultar pontos iniciais de perícia (Nível 0)"
             >
-              Calculadora Nível 0 ▾
+              Pontos iniciais (Nível 0) ▾
             </button>
-          </div>
+          </h2>
           <div id="skills-budget-wrapper" class="skills-budget-wrapper hidden">
-            <p class="skills-budget-note">
-              Distribuição inicial (Nível 0) calculada pelos atributos. Após subir de nível, melhorias aleatórias (1d10 / 1d4) podem ultrapassar estes valores.
-            </p>
-            <div class="skills-budget-bar" id="skills-budget-bar" aria-label="Orçamento de Pontos de Perícia">
-              <button type="button" class="skill-budget-card budget-vazio" id="budget-card-fisicas" data-target="col-pericias-fisicas">
-                <div class="skill-budget-top">
-                  <span class="skill-budget-title">FÍSICAS</span>
-                  <span class="skill-budget-status" id="budget-status-fisicas">Defina atributos</span>
-                </div>
-                <div class="skill-budget-metrics">
-                  <span class="skill-budget-numbers">
-                    <strong id="budget-spent-fisicas">0</strong>
-                    <span class="skill-budget-sep">/</span>
-                    <span id="budget-total-fisicas">0</span>
-                    <small>pts</small>
-                  </span>
-                  <span class="skill-budget-formula">VIG + AGI + FOR</span>
-                </div>
-                <div class="skill-budget-progress">
-                  <div class="skill-budget-fill" id="budget-fill-fisicas" style="width: 0%"></div>
-                </div>
+            <div class="skills-budget-bar" id="skills-budget-bar" aria-label="Pontos Iniciais de Perícia">
+              <button type="button" class="skill-budget-item" id="budget-card-fisicas" data-target="col-pericias-fisicas">
+                <span class="skill-budget-title">Físicas:</span>
+                <strong id="budget-spent-fisicas">0</strong>/<span id="budget-total-fisicas">0</span>
+                <span class="skill-budget-status" id="budget-status-fisicas"></span>
               </button>
-
-              <button type="button" class="skill-budget-card budget-vazio" id="budget-card-intelectuais" data-target="col-pericias-intelectuais">
-                <div class="skill-budget-top">
-                  <span class="skill-budget-title">INTELECTUAIS</span>
-                  <span class="skill-budget-status" id="budget-status-intelectuais">Defina atributos</span>
-                </div>
-                <div class="skill-budget-metrics">
-                  <span class="skill-budget-numbers">
-                    <strong id="budget-spent-intelectuais">0</strong>
-                    <span class="skill-budget-sep">/</span>
-                    <span id="budget-total-intelectuais">0</span>
-                    <small>pts</small>
-                  </span>
-                  <span class="skill-budget-formula">INT × 3</span>
-                </div>
-                <div class="skill-budget-progress">
-                  <div class="skill-budget-fill" id="budget-fill-intelectuais" style="width: 0%"></div>
-                </div>
+              <span class="skill-budget-divider" aria-hidden="true">|</span>
+              <button type="button" class="skill-budget-item" id="budget-card-intelectuais" data-target="col-pericias-intelectuais">
+                <span class="skill-budget-title">Intelectuais:</span>
+                <strong id="budget-spent-intelectuais">0</strong>/<span id="budget-total-intelectuais">0</span>
+                <span class="skill-budget-status" id="budget-status-intelectuais"></span>
               </button>
-
-              <button type="button" class="skill-budget-card budget-vazio" id="budget-card-sociais" data-target="col-pericias-sociais">
-                <div class="skill-budget-top">
-                  <span class="skill-budget-title">SOCIAIS</span>
-                  <span class="skill-budget-status" id="budget-status-sociais">Defina atributos</span>
-                </div>
-                <div class="skill-budget-metrics">
-                  <span class="skill-budget-numbers">
-                    <strong id="budget-spent-sociais">0</strong>
-                    <span class="skill-budget-sep">/</span>
-                    <span id="budget-total-sociais">0</span>
-                    <small>pts</small>
-                  </span>
-                  <span class="skill-budget-formula">SAB + CAR + HUM×7.5</span>
-                </div>
-                <div class="skill-budget-progress">
-                  <div class="skill-budget-fill" id="budget-fill-sociais" style="width: 0%"></div>
-                </div>
+              <span class="skill-budget-divider" aria-hidden="true">|</span>
+              <button type="button" class="skill-budget-item" id="budget-card-sociais" data-target="col-pericias-sociais">
+                <span class="skill-budget-title">Sociais:</span>
+                <strong id="budget-spent-sociais">0</strong>/<span id="budget-total-sociais">0</span>
+                <span class="skill-budget-status" id="budget-status-sociais"></span>
               </button>
             </div>
           </div>
@@ -1807,6 +1765,6 @@
       </div>
     </div>
 
-    <script type="module" src="script.js?v=70"></script>
+    <script type="module" src="script.js?v=72"></script>
   </body>
 </html>
