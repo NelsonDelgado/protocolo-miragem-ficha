@@ -15,9 +15,30 @@
     <link rel="manifest" href="./manifest.json" />
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png" />
-    <link rel="stylesheet" href="style.css?v=39" />
+    <link rel="stylesheet" href="style.css?v=40" />
+    <link rel="stylesheet" href="mobile.css?v=1" />
   </head>
   <body class="ficha-body">
+    <script>
+      (function () {
+        function syncMobileMode() {
+          var isStandalone =
+            window.matchMedia("(display-mode: standalone)").matches ||
+            window.navigator.standalone === true;
+          var isTouchPhone =
+            window.matchMedia("(pointer: coarse)").matches &&
+            Math.min(window.screen.width, window.screen.height) <= 600;
+          var isNarrow = window.innerWidth <= 768;
+          document.body.classList.toggle(
+            "mobile-app-mode",
+            isStandalone || isTouchPhone || isNarrow
+          );
+        }
+        syncMobileMode();
+        window.addEventListener("resize", syncMobileMode);
+        window.addEventListener("orientationchange", syncMobileMode);
+      })();
+    </script>
     <!-- Botão Flutuante de Modo Escuro Minimalista (Desktop) -->
     <div class="floating-dark-toggle" style="position: fixed; top: 15px; right: 15px; z-index: 9999;">
       <button type="button" id="btn-dark-mode" style="background: transparent; border: none; font-size: 20px; cursor: pointer; padding: 8px; opacity: 0.7; transition: opacity 0.2s; outline: none;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.7'">

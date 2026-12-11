@@ -15,9 +15,30 @@
     <link rel="manifest" href="./manifest.json" />
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png" />
-    <link rel="stylesheet" href="style2.css?v=12" />
+    <link rel="stylesheet" href="style2.css?v=13" />
+    <link rel="stylesheet" href="mobile.css?v=1" />
   </head>
   <body>
+    <script>
+      (function () {
+        function syncMobileMode() {
+          var isStandalone =
+            window.matchMedia("(display-mode: standalone)").matches ||
+            window.navigator.standalone === true;
+          var isTouchPhone =
+            window.matchMedia("(pointer: coarse)").matches &&
+            Math.min(window.screen.width, window.screen.height) <= 600;
+          var isNarrow = window.innerWidth <= 768;
+          document.body.classList.toggle(
+            "mobile-app-mode",
+            isStandalone || isTouchPhone || isNarrow
+          );
+        }
+        syncMobileMode();
+        window.addEventListener("resize", syncMobileMode);
+        window.addEventListener("orientationchange", syncMobileMode);
+      })();
+    </script>
     <button
       id="btn-install-pwa"
       class="btn-dark pwa-install-btn hidden"
