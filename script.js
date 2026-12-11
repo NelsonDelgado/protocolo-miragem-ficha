@@ -4717,30 +4717,212 @@ if (formFicha) {
   setupInteractiveButtons();
   renderizarTudoInterativo();
 
-  // Lógica de Modo Escuro
+  // Lógica de Modo Escuro (Desktop + HUD Mobile)
   const btnDarkMode = document.getElementById("btn-dark-mode");
-  
+  const hudBtnTheme = document.getElementById("hud-btn-theme");
+  const metaThemeColor = document.querySelector('meta[name="theme-color"]');
+
   function aplicarTema(tema) {
     if (tema === "dark") {
       document.body.classList.add("dark-theme");
       if (btnDarkMode) btnDarkMode.innerHTML = "☀️";
+      if (hudBtnTheme) hudBtnTheme.textContent = "☀️";
+      if (metaThemeColor) metaThemeColor.setAttribute("content", "#0d0f12");
     } else {
       document.body.classList.remove("dark-theme");
       if (btnDarkMode) btnDarkMode.innerHTML = "🌙";
+      if (hudBtnTheme) hudBtnTheme.textContent = "🌙";
+      if (metaThemeColor) metaThemeColor.setAttribute("content", "#f4f3ef");
     }
+  }
+
+  function alternarTema() {
+    const eEscuro = document.body.classList.contains("dark-theme");
+    aplicarTema(eEscuro ? "light" : "dark");
   }
 
   // Verificar preferência do sistema
   const prefEscuro = window.matchMedia("(prefers-color-scheme: dark)").matches;
   aplicarTema(prefEscuro ? "dark" : "light");
 
-  if (btnDarkMode) {
-    btnDarkMode.addEventListener("click", () => {
-      const eEscuro = document.body.classList.contains("dark-theme");
-      const novoTema = eEscuro ? "light" : "dark";
-      aplicarTema(novoTema);
+  if (btnDarkMode) btnDarkMode.addEventListener("click", alternarTema);
+  if (hudBtnTheme) hudBtnTheme.addEventListener("click", alternarTema);
+
+  // ==========================================
+  // INTERFACE APP MOBILE (HUD, ABAS E FILTRO DE PERÍCIAS)
+  // ==========================================
+  function atualizarHudMobile() {
+    const hudName = document.getElementById("hud-agent-name");
+    const hudSub = document.getElementById("hud-agent-sub");
+    const hudPvText = document.getElementById("hud-pv-text");
+    const hudPdText = document.getElementById("hud-pd-text");
+    const hudGcText = document.getElementById("hud-gc-text");
+    const hudPvBar = document.getElementById("hud-pv-bar");
+    const hudPdBar = document.getElementById("hud-pd-bar");
+
+    if (!hudName) return;
+
+    const nome = (document.getElementById("identidade-nome")?.value || "").trim();
+    const codinome = (document.getElementById("identidade-codinome")?.value || "").trim();
+    const ocupacao = (document.getElementById("identidade-ocupacao")?.value || "").trim();
+
+    hudName.textContent = nome || "Agente sem nome";
+    const subPartes = [codinome, ocupacao].filter(Boolean);
+    hudSub.textContent = subPartes.length ? subPartes.join(" • ") : "Protocolo Miragem";
+
+    const pv = parseInt(document.getElementById("status-pv")?.value, 10) || 0;
+    const pvMax = parseInt(document.getElementById("status-pv_max")?.value, 10) || 0;
+    const pd = parseInt(document.getElementById("status-pd")?.value, 10) || 0;
+    const pdMax = parseInt(document.getElementById("status-pd_max")?.value, 10) || 0;
+    const gc = parseInt(document.getElementById("status-gc")?.value, 10) || 0;
+
+    if (hudPvText) hudPvText.textContent = `${pv}/${pvMax}`;
+    if (hudPdText) hudPdText.textContent = `${pd}/${pdMax}`;
+    if (hudGcText) hudGcText.textContent = String(gc);
+
+    if (hudPvBar) {
+      const pct = pvMax > 0 ? Math.max(0, Math.min(100, (pv / pvMax) * 100)) : 0;
+      hudPvBar.style.width = `${pct}%`;
+    }
+    if (hudPdBar) {
+      const pct = pdMax > 0 ? Math.max(0, Math.min(100, (pd / pdMax) * 100)) : 0;
+      hudPdBar.style.width = `${pct}%`;
+    }
+
+    document.querySelectorAll(".hud-step-btn").forEach((btn) => {
+      btn.disabled = Boolean(isReadOnly);
     });
   }
+
+  function setupMobileAppUI() {
+    // 1. Barra de Abas Inferior
+    const tabButtons = document.querySelectorAll("#mobile-tabbar .mobile-tab-btn");
+    const pages = document.querySelectorAll(".sheet-page[data-mobile-tab]");
+    const actionsBar = document.querySelector(".sheet-actions-bar");
+
+    function ativarAbaMobile(tabKey) {
+      tabButtons.forEach((btn) => {
+        const ativo = btn.dataset.targetTab === tabKey;
+        btn.classList.toggle("active", ativo);
+        btn.setAttribute("aria-current", ativo ? "page" : "false");
+      });
+      pages.forEach((page) => {
+        page.classList.toggle("mobile-tab-active", page.dataset.mobileTab === tabKey);
+      });
+      if (actionsBar) {
+        actionsBar.classList.toggle("mobile-actions-visible", tabKey === "notas");
+      }
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+
+    tabButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        ativarAbaMobile(btn.dataset.targetTab);
+      });
+    });
+
+    // 2. Botões rápidos de PV / PD no HUD
+    document.querySelectorAll(".hud-step-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (isReadOnly) return;
+        const stat = btn.dataset.hudStat;
+        const delta = parseInt(btn.dataset.delta, 10) || 0;
+        const input = document.getElementById(`status-${stat}`);
+        if (!input || input.disabled || input.readOnly) return;
+        const atual = parseInt(input.value, 10) || 0;
+        input.value = String(Math.max(0, atual + delta));
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        atualizarHudMobile();
+      });
+    });
+
+    // Tocar no badge de GC leva para a aba Agente
+    const hudGcBadge = document.getElementById("hud-gc-badge");
+    if (hudGcBadge) {
+      hudGcBadge.addEventListener("click", () => {
+        ativarAbaMobile("agente");
+        const gcInput = document.getElementById("status-gc");
+        if (gcInput) {
+          setTimeout(() => gcInput.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
+        }
+      });
+    }
+
+    // 3. Pesquisa e Filtros de Perícias Mobile
+    const searchInput = document.getElementById("mobile-skill-search");
+    const filterPills = document.querySelectorAll(".mobile-skill-pill");
+    const skillsGrid = document.querySelector(".page-two .skills-grid");
+    const tabelaSucessos = document.getElementById("sessao-tabela-sucessos");
+    const colMap = {
+      fisicas: document.getElementById("col-pericias-fisicas"),
+      intelectuais: document.getElementById("col-pericias-intelectuais"),
+      sociais: document.getElementById("col-pericias-sociais"),
+    };
+    let filtroAtivo = "all";
+
+    const normalizarTexto = (s) =>
+      String(s || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .trim();
+
+    function aplicarFiltroPericiasMobile() {
+      const termo = normalizarTexto(searchInput ? searchInput.value : "");
+      const pesquisando = termo.length > 0;
+
+      if (!pesquisando && filtroAtivo === "tabela") {
+        if (skillsGrid) skillsGrid.classList.add("mobile-hidden-block");
+        if (tabelaSucessos) tabelaSucessos.classList.remove("mobile-hidden-block");
+        return;
+      }
+
+      if (skillsGrid) skillsGrid.classList.remove("mobile-hidden-block");
+      if (tabelaSucessos) {
+        tabelaSucessos.classList.toggle(
+          "mobile-hidden-block",
+          pesquisando || filtroAtivo !== "all",
+        );
+      }
+
+      Object.entries(colMap).forEach(([key, colEl]) => {
+        if (!colEl) return;
+        const categoriaPermitida = pesquisando || filtroAtivo === "all" || filtroAtivo === key;
+        if (!categoriaPermitida) {
+          colEl.classList.add("mobile-hidden-block");
+          return;
+        }
+
+        let visiveis = 0;
+        colEl.querySelectorAll(".linha-pericia").forEach((row) => {
+          const texto = normalizarTexto(row.textContent);
+          const match = !pesquisando || texto.includes(termo);
+          row.classList.toggle("mobile-skill-hidden", !match);
+          if (match) visiveis++;
+        });
+        colEl.classList.toggle("mobile-hidden-block", pesquisando && visiveis === 0);
+      });
+    }
+
+    filterPills.forEach((pill) => {
+      pill.addEventListener("click", () => {
+        filtroAtivo = pill.dataset.skillFilter || "all";
+        filterPills.forEach((p) => p.classList.toggle("active", p === pill));
+        if (searchInput && filtroAtivo === "tabela") {
+          searchInput.value = "";
+        }
+        aplicarFiltroPericiasMobile();
+      });
+    });
+
+    if (searchInput) {
+      searchInput.addEventListener("input", aplicarFiltroPericiasMobile);
+    }
+
+    atualizarHudMobile();
+  }
+
+  setupMobileAppUI();
   function atualizarCampoDebounced(categoria, chave, valor, imediato = false) {
     if (!agenteId) return;
     pendingUpdates[`${categoria}.${chave}`] = valor;
@@ -5094,10 +5276,12 @@ if (formFicha) {
       renderizarTudoInterativo();
       atualizarCalculosAutomaticos(false);
       atualizarOrcamentoPericias();
+      atualizarHudMobile();
     });
     setupInteractiveButtons();
     atualizarIndicadoresPericiaDiv5();
     atualizarOrcamentoPericias();
+    atualizarHudMobile();
   }
 
   formFicha.addEventListener("input", (evento) => {
@@ -5105,6 +5289,20 @@ if (formFicha) {
     if (!agenteAtual) return;
 
     const elemento = evento.target;
+
+    if (
+      elemento.id === "identidade-nome" ||
+      elemento.id === "identidade-codinome" ||
+      elemento.id === "identidade-ocupacao" ||
+      elemento.id === "status-pv" ||
+      elemento.id === "status-pv_max" ||
+      elemento.id === "status-pd" ||
+      elemento.id === "status-pd_max" ||
+      elemento.id === "status-gc" ||
+      elemento.id.startsWith("atributos-")
+    ) {
+      setTimeout(atualizarHudMobile, 0);
+    }
 
     if (elemento.closest && elemento.closest(".linha-pericia")) {
       const row = elemento.closest(".linha-pericia");

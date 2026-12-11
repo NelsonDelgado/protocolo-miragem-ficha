@@ -15,19 +15,63 @@
     <link rel="manifest" href="./manifest.json" />
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png" />
-    <link rel="stylesheet" href="style.css?v=38" />
+    <link rel="stylesheet" href="style.css?v=39" />
   </head>
   <body class="ficha-body">
-    <!-- Botão Flutuante de Modo Escuro Minimalista -->
-    <div style="position: fixed; top: 15px; right: 15px; z-index: 9999;">
+    <!-- Botão Flutuante de Modo Escuro Minimalista (Desktop) -->
+    <div class="floating-dark-toggle" style="position: fixed; top: 15px; right: 15px; z-index: 9999;">
       <button type="button" id="btn-dark-mode" style="background: transparent; border: none; font-size: 20px; cursor: pointer; padding: 8px; opacity: 0.7; transition: opacity 0.2s; outline: none;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.7'">
         🌙
       </button>
     </div>
 
+    <!-- HUD FIXO MOBILE (Visível apenas em ecrãs mobile <= 768px) -->
+    <header id="mobile-hud" class="mobile-only mobile-hud" aria-label="Resumo rápido do agente">
+      <div class="mobile-hud-top">
+        <button type="button" class="mobile-hud-icon-btn" onclick="voltarParaMenu()" aria-label="Voltar às campanhas">
+          ←
+        </button>
+        <div class="mobile-hud-identity">
+          <strong id="hud-agent-name">Agente</strong>
+          <span id="hud-agent-sub">Protocolo Miragem</span>
+        </div>
+        <button type="button" id="hud-btn-theme" class="mobile-hud-icon-btn" aria-label="Alternar modo escuro">
+          🌙
+        </button>
+      </div>
+      <div class="mobile-hud-vitals">
+        <div class="hud-vital hud-vital-pv">
+          <div class="hud-vital-row">
+            <button type="button" class="hud-step-btn" data-hud-stat="pv" data-delta="-1" aria-label="Diminuir PV">−</button>
+            <div class="hud-vital-val">
+              <small>PV</small>
+              <strong id="hud-pv-text">0/0</strong>
+            </div>
+            <button type="button" class="hud-step-btn" data-hud-stat="pv" data-delta="1" aria-label="Aumentar PV">+</button>
+          </div>
+          <div class="hud-bar"><div id="hud-pv-bar" class="hud-bar-fill"></div></div>
+        </div>
+        <div class="hud-vital hud-vital-pd">
+          <div class="hud-vital-row">
+            <button type="button" class="hud-step-btn" data-hud-stat="pd" data-delta="-1" aria-label="Diminuir PD">−</button>
+            <div class="hud-vital-val">
+              <small>PD</small>
+              <strong id="hud-pd-text">0/0</strong>
+            </div>
+            <button type="button" class="hud-step-btn" data-hud-stat="pd" data-delta="1" aria-label="Aumentar PD">+</button>
+          </div>
+          <div class="hud-bar"><div id="hud-pd-bar" class="hud-bar-fill"></div></div>
+        </div>
+        <div class="hud-vital hud-vital-gc" id="hud-gc-badge" title="Grau de Corrupção">
+          <small>GC</small>
+          <strong id="hud-gc-text">0</strong>
+        </div>
+      </div>
+    </header>
+
     <main class="sheet-wrap" style="margin-top: 40px">
       <form id="form-ficha" onsubmit="return false;">
-        <section class="sheet-page page-one">
+        <section class="sheet-page page-one mobile-tab-active" data-mobile-tab="agente">
           <div class="identity-grid">
             <label class="field field-name">
               <span>NOME:</span>
@@ -219,7 +263,7 @@
           </footer>
         </section>
 
-        <section class="sheet-page page-two">
+        <section class="sheet-page page-two" data-mobile-tab="pericias">
           <h2 class="section-title section-title-skills">
             TABELA DE PERÍCIAS
             <button
@@ -233,6 +277,25 @@
               Pontos iniciais (Nível 0) ▾
             </button>
           </h2>
+
+          <!-- Barra de Pesquisa e Filtros Mobile (Visível apenas em mobile <= 768px) -->
+          <div id="mobile-skills-toolbar" class="mobile-only mobile-skills-toolbar">
+            <input
+              type="search"
+              id="mobile-skill-search"
+              class="mobile-skill-search"
+              placeholder="🔍 Procurar perícia..."
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <div class="mobile-skill-pills" role="tablist" aria-label="Filtrar perícias">
+              <button type="button" class="mobile-skill-pill active" data-skill-filter="all">Todas</button>
+              <button type="button" class="mobile-skill-pill" data-skill-filter="fisicas">Físicas</button>
+              <button type="button" class="mobile-skill-pill" data-skill-filter="intelectuais">Intelectuais</button>
+              <button type="button" class="mobile-skill-pill" data-skill-filter="sociais">Sociais</button>
+              <button type="button" class="mobile-skill-pill" data-skill-filter="tabela">Tabela</button>
+            </div>
+          </div>
           <div id="skills-budget-wrapper" class="skills-budget-wrapper hidden">
             <div class="skills-budget-bar" id="skills-budget-bar" aria-label="Pontos Iniciais de Perícia">
               <button type="button" class="skill-budget-item" id="budget-card-fisicas" data-target="col-pericias-fisicas">
@@ -1443,7 +1506,7 @@
           </footer>
         </section>
 
-        <section class="sheet-page page-three">
+        <section class="sheet-page page-three" data-mobile-tab="mochila">
           <div class="profile-grid">
             <div class="boxed-area appearance-box">
               <span>FOTO DO AGENTE</span>
@@ -1571,7 +1634,7 @@
           </footer>
         </section>
 
-        <section class="sheet-page page-four">
+        <section class="sheet-page page-four" data-mobile-tab="combate">
           <div class="boxed-area attacks-box">
             <span>ARMAS</span>
             <div id="inventario-armas-lista" class="interactive-container"></div>
@@ -1666,7 +1729,7 @@
           </footer>
         </section>
 
-        <section class="sheet-page page-five">
+        <section class="sheet-page page-five" data-mobile-tab="notas">
           <div class="boxed-area notes-box">
             <span>NOTAS</span>
             <textarea id="perfil-notas" rows="12"></textarea>
@@ -1680,7 +1743,7 @@
       </form>
     </main>
 
-    <div style="text-align: center; margin-bottom: 40px">
+    <div class="sheet-actions-bar" style="text-align: center; margin-bottom: 40px">
       <button class="btn btn-secondary" onclick="voltarParaMenu()">
         Voltar
       </button>
@@ -1705,6 +1768,30 @@
         Importar Ficha
       </button>
     </div>
+
+    <!-- BARRA DE ABAS INFERIOR MOBILE (Visível apenas em ecrãs mobile <= 768px) -->
+    <nav id="mobile-tabbar" class="mobile-only mobile-tabbar" aria-label="Navegação da ficha">
+      <button type="button" class="mobile-tab-btn active" data-target-tab="agente">
+        <span class="mobile-tab-ico" aria-hidden="true">🪪</span>
+        <span>Agente</span>
+      </button>
+      <button type="button" class="mobile-tab-btn" data-target-tab="pericias">
+        <span class="mobile-tab-ico" aria-hidden="true">🎯</span>
+        <span>Perícias</span>
+      </button>
+      <button type="button" class="mobile-tab-btn" data-target-tab="combate">
+        <span class="mobile-tab-ico" aria-hidden="true">⚔️</span>
+        <span>Combate</span>
+      </button>
+      <button type="button" class="mobile-tab-btn" data-target-tab="mochila">
+        <span class="mobile-tab-ico" aria-hidden="true">🎒</span>
+        <span>Mochila</span>
+      </button>
+      <button type="button" class="mobile-tab-btn" data-target-tab="notas">
+        <span class="mobile-tab-ico" aria-hidden="true">📝</span>
+        <span>Notas</span>
+      </button>
+    </nav>
 
     <!-- Modal de Seleção Geral (Protocolo Miragem) -->
     <div id="regras-selecao-modal" class="modal-overlay hidden">
@@ -1776,6 +1863,6 @@
       </div>
     </div>
 
-    <script type="module" src="script.js?v=74"></script>
+    <script type="module" src="script.js?v=75"></script>
   </body>
 </html>

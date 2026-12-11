@@ -2316,5 +2316,743 @@ body.dark-theme .tab-btn-texto-antigo.active {
   padding-left: env(safe-area-inset-left);
 }
 
+/* Elementos exclusivos da App Mobile ficam invisíveis no PC (> 768px) */
+.mobile-only {
+  display: none;
+}
+
+/* ==========================================
+   MODO APP MOBILE (<= 768px — iPhone / Android)
+   Mantém a folha A4 clássica 100% intacta no PC
+   ========================================== */
+@media (max-width: 768px) {
+  .ficha-body {
+    --m-bg: #f3f2ee;
+    --m-surface: #ffffff;
+    --m-surface-2: #f5f4f0;
+    --m-border: rgba(18, 20, 26, 0.12);
+    --m-accent: #9b1c1c;
+    --m-bar-bg: rgba(248, 248, 246, 0.92);
+    --m-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+    background: var(--m-bg) !important;
+    padding: 0 !important;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body.ficha-body.dark-theme {
+    --m-bg: #0b0c0f;
+    --m-surface: #15171d;
+    --m-surface-2: #1d2028;
+    --m-border: rgba(255, 255, 255, 0.1);
+    --m-accent: #dc3c3c;
+    --m-bar-bg: rgba(16, 18, 23, 0.92);
+    --m-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    background: var(--m-bg) !important;
+  }
+
+  .mobile-only {
+    display: block;
+  }
+
+  .floating-dark-toggle {
+    display: none !important;
+  }
+
+  /* --- HUD FIXO SUPERIOR --- */
+  .mobile-hud {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 9500;
+    background: var(--m-bar-bg);
+    border-bottom: 1px solid var(--m-border);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    padding: max(8px, env(safe-area-inset-top)) 12px 10px 12px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
+  }
+
+  .mobile-hud-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .mobile-hud-icon-btn {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    border: 1px solid var(--m-border);
+    background: var(--m-surface-2);
+    color: var(--ink);
+    font-size: 18px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  .mobile-hud-icon-btn:active {
+    transform: scale(0.94);
+  }
+
+  .mobile-hud-identity {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+  }
+
+  .mobile-hud-identity strong {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 16px;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mobile-hud-identity span {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mobile-hud-vitals {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 8px;
+    align-items: stretch;
+  }
+
+  .hud-vital {
+    background: var(--m-surface);
+    border: 1px solid var(--m-border);
+    border-radius: 11px;
+    padding: 5px 6px 6px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 4px;
+  }
+
+  .hud-vital-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+
+  .hud-step-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 1px solid var(--m-border);
+    background: var(--m-surface-2);
+    color: var(--ink);
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1;
+    padding: 0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .hud-step-btn:active {
+    transform: scale(0.92);
+  }
+
+  .hud-step-btn:disabled {
+    opacity: 0.35;
+  }
+
+  .hud-vital-val {
+    text-align: center;
+    line-height: 1.1;
+    min-width: 0;
+  }
+
+  .hud-vital-val small,
+  .hud-vital-gc small {
+    display: block;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .hud-vital-val strong,
+  .hud-vital-gc strong {
+    font-size: 13px;
+    font-weight: 900;
+    color: var(--ink);
+  }
+
+  .hud-bar {
+    width: 100%;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--m-surface-2);
+    overflow: hidden;
+  }
+
+  .hud-bar-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    transition: width 0.2s ease;
+  }
+
+  .hud-vital-pv .hud-bar-fill {
+    background: #dc3c3c;
+  }
+
+  .hud-vital-pd .hud-bar-fill {
+    background: #3a86e8;
+  }
+
+  .hud-vital-gc {
+    min-width: 48px;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 10px;
+    cursor: pointer;
+    border-color: rgba(180, 90, 220, 0.35);
+  }
+
+  /* --- CONTEÚDO PRINCIPAL E ABAS --- */
+  .ficha-body .sheet-wrap {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: calc(114px + env(safe-area-inset-top)) 12px
+      calc(86px + env(safe-area-inset-bottom)) 12px !important;
+  }
+
+  #form-ficha {
+    gap: 0;
+  }
+
+  .sheet-page {
+    display: none !important;
+  }
+
+  .sheet-page.mobile-tab-active {
+    display: flex !important;
+    flex-direction: column;
+    gap: 14px;
+    background: transparent !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    min-height: auto !important;
+    overflow: visible !important;
+  }
+
+  .sheet-footer {
+    display: none !important;
+  }
+
+  /* Evita zoom automático do Safari no iOS ao tocar em campos */
+  .ficha-body input:not([type="checkbox"]):not([type="radio"]),
+  .ficha-body textarea,
+  .ficha-body select {
+    font-size: 16px;
+    border-radius: 10px;
+    border: 1px solid var(--m-border);
+    background: var(--m-surface-2);
+  }
+
+  /* --- CARTÕES LIMPOS --- */
+  .identity-grid,
+  .status-box,
+  .gc-box,
+  .level-table-custom,
+  .boxed-area,
+  .skill-column,
+  .success-panel,
+  .combat-strip,
+  .load-matrix,
+  .carga-penalidade-panel {
+    background: var(--m-surface) !important;
+    border: 1px solid var(--m-border) !important;
+    border-radius: 14px !important;
+    box-shadow: var(--m-shadow) !important;
+    overflow: hidden;
+  }
+
+  .identity-grid span,
+  .section-title,
+  .skill-column h3,
+  .boxed-area > span,
+  .boxed-area-header-flex > span,
+  .status-box span,
+  .gc-box span {
+    text-shadow: none !important;
+  }
+
+  /* Identidade */
+  .identity-grid {
+    grid-template-columns: 1fr !important;
+    padding: 6px 12px;
+  }
+
+  .identity-grid .field {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    min-height: auto;
+    padding: 8px 0;
+    border-right: 0 !important;
+    border-bottom: 1px solid var(--m-border);
+  }
+
+  .identity-grid .field:last-child {
+    border-bottom: 0;
+  }
+
+  .identity-grid .field-name span,
+  .identity-grid .field-player span,
+  .identity-grid span {
+    background: transparent !important;
+    border-right: 0 !important;
+    padding: 0 !important;
+    font-size: 11px !important;
+    letter-spacing: 0.8px;
+    color: var(--muted);
+  }
+
+  .identity-grid input {
+    height: auto;
+    min-height: 40px;
+    padding: 8px 10px;
+    border: 1px solid var(--m-border) !important;
+    background: var(--m-surface-2) !important;
+    font-weight: 700;
+  }
+
+  /* --- ATRIBUTOS: GRELHA TÁTICA 2 COLUNAS --- */
+  .attribute-panel {
+    padding: 0 !important;
+    overflow: visible !important;
+    display: block !important;
+  }
+
+  .attribute-web {
+    position: static !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    aspect-ratio: auto !important;
+    background-image: none !important;
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .attribute-node,
+  .attribute-core {
+    position: static !important;
+    left: auto !important;
+    top: auto !important;
+    transform: none !important;
+    background: var(--m-surface) !important;
+    border: 1px solid var(--m-border) !important;
+    border-radius: 14px !important;
+    padding: 10px 12px !important;
+    box-shadow: var(--m-shadow) !important;
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .attribute-node span,
+  .attribute-core span {
+    display: block !important;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .attribute-node input,
+  .attribute-core input {
+    width: 100% !important;
+    max-width: 96px;
+    min-height: 42px !important;
+    font-size: 24px !important;
+    font-weight: 900;
+    text-align: center;
+    border: 1px solid var(--m-border) !important;
+    border-radius: 10px !important;
+    background: var(--m-surface-2) !important;
+  }
+
+  .attribute-core {
+    grid-column: 1 / -1;
+    border-color: var(--m-accent) !important;
+    background: linear-gradient(
+      135deg,
+      var(--m-surface),
+      var(--m-surface-2)
+    ) !important;
+  }
+
+  .attribute-core span {
+    color: var(--m-accent);
+  }
+
+  /* Status PV / PD / GC */
+  .status-level-grid {
+    gap: 14px;
+  }
+
+  .status-box label,
+  .gc-box {
+    grid-template-columns: 1fr !important;
+    padding: 12px;
+    gap: 8px;
+  }
+
+  .status-box label + label {
+    border-top: 1px solid var(--m-border) !important;
+  }
+
+  .status-box span,
+  .gc-box span {
+    min-height: auto;
+    padding: 0;
+    border-right: 0 !important;
+    background: transparent !important;
+    font-size: 14px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    text-align: left;
+  }
+
+  .status-box input,
+  .gc-box input {
+    min-height: 44px;
+    font-size: 22px !important;
+    font-weight: 900;
+  }
+
+  .level-table-custom {
+    padding: 12px;
+  }
+
+  .level-table-title {
+    border-radius: 8px;
+    margin-bottom: 8px;
+  }
+
+  /* --- ABA PERÍCIAS: PESQUISA E FILTROS --- */
+  .section-title-skills {
+    font-size: 18px;
+    margin: 0;
+    padding: 0 2px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .mobile-skills-toolbar {
+    display: flex !important;
+    flex-direction: column;
+    gap: 8px;
+    position: sticky;
+    top: calc(106px + env(safe-area-inset-top));
+    z-index: 50;
+    background: var(--m-bg);
+    padding: 4px 0 6px;
+  }
+
+  .mobile-skill-search {
+    width: 100%;
+    min-height: 42px;
+    padding: 8px 14px;
+    border-radius: 12px !important;
+    border: 1px solid var(--m-border) !important;
+    background: var(--m-surface) !important;
+    color: var(--ink);
+  }
+
+  .mobile-skill-pills {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+
+  .mobile-skill-pills::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mobile-skill-pill {
+    flex-shrink: 0;
+    min-height: 34px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--m-border);
+    background: var(--m-surface);
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+  }
+
+  .mobile-skill-pill.active {
+    background: var(--m-accent);
+    border-color: var(--m-accent);
+    color: #fff;
+  }
+
+  .mobile-hidden-block,
+  .mobile-skill-hidden {
+    display: none !important;
+  }
+
+  .skills-grid {
+    gap: 12px;
+  }
+
+  .skill-column {
+    padding: 10px 12px;
+  }
+
+  .skill-column h3 {
+    margin: 0 0 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--m-border);
+    font-size: 14px;
+    letter-spacing: 1px;
+  }
+
+  .linha-pericia {
+    padding: 6px 2px;
+    border-bottom: 1px solid var(--m-border);
+  }
+
+  .linha-pericia:last-child {
+    border-bottom: 0;
+  }
+
+  .success-panel {
+    padding: 12px;
+  }
+
+  .success-panel .section-title {
+    font-size: 16px;
+    margin: 0 0 10px;
+  }
+
+  /* --- ABA COMBATE & MOCHILA: CARTÕES E ESTATÍSTICAS --- */
+  .boxed-area {
+    padding: 12px !important;
+  }
+
+  .boxed-area > span,
+  .boxed-area-header-flex > span {
+    font-size: 13px;
+    letter-spacing: 0.8px;
+  }
+
+  .interactive-container {
+    border: 1px solid var(--m-border) !important;
+    border-radius: 10px;
+    background: var(--m-surface-2) !important;
+    padding: 8px;
+    min-height: 84px !important;
+  }
+
+  .interactive-add-btn {
+    min-height: 40px;
+    border-radius: 10px !important;
+    font-weight: 700;
+  }
+
+  .combat-strip {
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 8px !important;
+    padding: 10px !important;
+  }
+
+  .combat-strip label {
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    background: var(--m-surface-2);
+    border: 1px solid var(--m-border);
+    border-radius: 10px;
+    padding: 8px 6px;
+    border-right: 1px solid var(--m-border) !important;
+  }
+
+  .combat-strip span {
+    font-size: 11px !important;
+    color: var(--muted);
+    background: transparent !important;
+    border: 0 !important;
+    min-height: auto !important;
+    padding: 0 !important;
+  }
+
+  .combat-strip input {
+    text-align: center;
+    font-size: 18px !important;
+    font-weight: 900;
+    min-height: 36px;
+    border: 0 !important;
+    background: transparent !important;
+  }
+
+  .load-matrix {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 8px !important;
+    padding: 10px !important;
+  }
+
+  .load-box {
+    display: flex !important;
+    flex-direction: column;
+    gap: 4px;
+    background: var(--m-surface-2);
+    border: 1px solid var(--m-border);
+    border-radius: 10px;
+    padding: 8px;
+  }
+
+  .load-box span {
+    font-size: 10px !important;
+    min-height: auto !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    color: var(--muted);
+  }
+
+  .load-box input {
+    text-align: center;
+    font-weight: 800;
+    min-height: 34px;
+  }
+
+  .carga-penalidade-panel {
+    padding: 12px;
+  }
+
+  /* --- AÇÕES (VISÍVEL NA ABA NOTAS) --- */
+  .sheet-actions-bar {
+    display: none;
+  }
+
+  .sheet-actions-bar.mobile-actions-visible {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: -68px 12px 0 12px !important;
+    padding-bottom: calc(92px + env(safe-area-inset-bottom));
+  }
+
+  .sheet-actions-bar.mobile-actions-visible .btn {
+    width: 100%;
+    margin-left: 0 !important;
+    min-height: 46px;
+    border-radius: 12px;
+    border: 1px solid var(--m-border);
+    background: var(--m-surface);
+    color: var(--ink);
+  }
+
+  /* --- BARRA DE ABAS INFERIOR FIXA --- */
+  .mobile-tabbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 9500;
+    display: grid !important;
+    grid-template-columns: repeat(5, 1fr);
+    background: var(--m-bar-bg);
+    border-top: 1px solid var(--m-border);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    padding: 6px 4px max(8px, env(safe-area-inset-bottom)) 4px;
+    box-shadow: 0 -2px 14px rgba(0, 0, 0, 0.14);
+  }
+
+  .mobile-tab-btn {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 48px;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    cursor: pointer;
+    padding: 4px 2px;
+    border-radius: 10px;
+    transition: color 0.15s, background 0.15s;
+  }
+
+  .mobile-tab-ico {
+    font-size: 19px;
+    line-height: 1.1;
+  }
+
+  .mobile-tab-btn.active {
+    color: var(--m-accent);
+    background: rgba(220, 60, 60, 0.1);
+  }
+
+  .mobile-tab-btn.active::before {
+    content: "";
+    position: absolute;
+    top: -6px;
+    width: 28px;
+    height: 3px;
+    border-radius: 0 0 4px 4px;
+    background: var(--m-accent);
+  }
+
+  /* Modais confortáveis no telemóvel */
+  .modal-content {
+    width: 96% !important;
+    max-height: 86dvh !important;
+    border-radius: 16px !important;
+  }
+}
+
+
 
 

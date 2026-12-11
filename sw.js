@@ -1,4 +1,4 @@
-const CACHE_NAME = "protocolo-miragem-v1";
+const CACHE_NAME = "protocolo-miragem-v2";
 
 const CORE_ASSETS = [
   "./",
