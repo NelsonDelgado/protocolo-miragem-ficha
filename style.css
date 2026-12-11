@@ -2308,4 +2308,13 @@ body.dark-theme .tab-btn-texto-antigo.active {
   border-bottom-color: #fff;
 }
 
+/* Safe areas para PWA em ecrãs com notch / barra inferior (iPhone e Android) */
+.ficha-body {
+  padding-top: env(safe-area-inset-top);
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: max(24px, env(safe-area-inset-bottom));
+  padding-left: env(safe-area-inset-left);
+}
+
+
 

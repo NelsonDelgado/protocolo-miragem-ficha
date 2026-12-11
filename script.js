@@ -4,6 +4,9 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
 import {
   getFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
   collection,
   getDocs,
   doc,
@@ -21,6 +24,8 @@ import {
   getAuth,
   GoogleAuthProvider,
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   onAuthStateChanged,
   signOut,
 } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
@@ -38,8 +43,65 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
+let db;
+try {
+  db = initializeFirestore(app, {
+    localCache: persistentLocalCache({
+      tabManager: persistentMultipleTabManager(),
+    }),
+  });
+} catch (err) {
+  console.warn("Cache offline do Firestore indisponível, a usar modo padrão:", err);
+  db = getFirestore(app);
+}
 const auth = getAuth(app);
+
+// ==========================================
+// PWA: SERVICE WORKER E BOTÃO DE INSTALAÇÃO
+// ==========================================
+if (
+  "serviceWorker" in navigator &&
+  (window.location.protocol === "https:" ||
+    window.location.hostname === "localhost" ||
+    window.location.hostname === "127.0.0.1")
+) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch((err) => {
+      console.warn("Falha ao registar Service Worker:", err);
+    });
+  });
+}
+
+let deferredInstallPrompt = null;
+const btnInstallPwa = document.getElementById("btn-install-pwa");
+
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  if (btnInstallPwa) {
+    btnInstallPwa.classList.remove("hidden");
+  }
+});
+
+if (btnInstallPwa) {
+  btnInstallPwa.addEventListener("click", async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    try {
+      await deferredInstallPrompt.userChoice;
+    } finally {
+      deferredInstallPrompt = null;
+      btnInstallPwa.classList.add("hidden");
+    }
+  });
+}
+
+window.addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null;
+  if (btnInstallPwa) {
+    btnInstallPwa.classList.add("hidden");
+  }
+});
 
 // Estado Global da Aplicação
 let currentUser = null;
@@ -902,14 +964,35 @@ if (loginView) {
     }
   });
 
+  // Trata retorno de login por redirecionamento (fallback mobile/PWA)
+  getRedirectResult(auth).catch((error) => {
+    console.error("Erro no retorno da autenticação:", error);
+  });
+
   // Evento de Login
   btnLogin.addEventListener("click", async () => {
     const provider = new GoogleAuthProvider();
     try {
       await signInWithPopup(auth, provider);
     } catch (error) {
+      if (
+        error?.code === "auth/popup-blocked" ||
+        error?.code === "auth/operation-not-supported-in-this-environment"
+      ) {
+        try {
+          await signInWithRedirect(auth, provider);
+          return;
+        } catch (redirectErr) {
+          console.error("Erro na autenticação por redirecionamento:", redirectErr);
+        }
+      } else if (
+        error?.code === "auth/popup-closed-by-user" ||
+        error?.code === "auth/cancelled-popup-request"
+      ) {
+        return;
+      }
       console.error("Erro na autenticação:", error);
-      alert("Falha ao fazer login.");
+      alert("Falha ao fazer login. Verifique a ligação e tente novamente.");
     }
   });
 
